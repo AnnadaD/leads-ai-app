@@ -1,0 +1,378 @@
+Awesome—here’s a single, copy‑pasteable “build brief” you can drop into Replit’s agent. It tells the agent exactly what to scaffold and why, so you get a production‑grade sample UI you can reuse or ship.
+
+---
+
+# Build Brief: AI‑first SMB Messaging CRM (India‑focused) — Production‑quality Sample UI
+
+## Objective
+
+Create a **production‑ready sample UI** (not just a POC) for an **AI‑assisted, multi‑channel SMB messaging CRM** tailored to Indian businesses. It must be **modular, scalable, and themable**, so we can:
+
+1. reuse components in a future codebase,
+2. or continue building on this as the primary app.
+
+Focus on **unified inbox**, **AI‑assisted triage/search**, **conversation threading for back‑and‑forth messages**, **auto‑tagging**, and **India‑specific workflows** (UPI, GST invoice hooks, multilingual, low‑bandwidth).
+
+---
+
+## Tech Stack (strict)
+
+* **Frontend framework:** Next.js 14 (App Router) + **TypeScript**
+
+  * Reason: file‑system routing, SSR/ISR for snappy lists, future‑proof.
+* **UI library:** **Ant Design** (primary) + Tailwind CSS (utility classes only for spacing/layout)
+
+  * Reason: fast data‑heavy UI building; consistent, enterprise‑style components.
+* **State management:** **Zustand** (lightweight, predictable)
+
+  * Reason: simpler than Redux for our scope; easy to migrate later.
+* **Data fetching:** React Query (TanStack Query)
+
+  * Reason: caching, pagination, optimistic updates.
+* **Component quality:** Headless accessibility for custom bits where AntD falls short (e.g., Combobox).
+* **i18n:** next-intl (English, Hindi, Hinglish seed).
+* **Auth (stubbed for UI demo):** NextAuth mock provider with role‑based guards.
+* **Charts:** Apache ECharts (AntD friendly) for analytics views.
+* **Testing:** Playwright (E2E critical flows), React Testing Library (key components).
+* **Quality:** ESLint + Prettier + strict TS + Husky pre‑commit.
+
+> Note: If Replit cannot provision full backend, mock APIs using Next.js Route Handlers (`/app/api/*`) with seed JSON + in‑memory store. Keep clear interfaces so a real backend can be swapped later.
+
+---
+
+## Project Setup
+
+1. Scaffold Next.js 14 (App Router) with TypeScript and Tailwind.
+2. Add Ant Design (custom theme token file), Zustand, React Query, next-intl, ECharts.
+3. Configure absolute imports (`@/components`, `@/lib`, `@/types`, `@/store`).
+4. Add `.env.local.example` for future secrets (e.g., WhatsApp Cloud API, SMS provider); **do not** call external services—use mocks.
+5. Add a **design tokens** file (`/theme/tokens.ts`) and a **feature flags** file (`/config/flags.ts`) to toggle experiments (e.g., “semanticSearchV2”).
+
+---
+
+## Data Models (TypeScript `@/types`)
+
+Create minimal types to support the UI and AI features (mocked in FE for now):
+
+```ts
+// messages & threads
+type Channel = 'whatsapp' | 'instagram' | 'sms' | 'email';
+type LanguageCode = 'en' | 'hi' | 'hi-hi' /*Hinglish*/;
+
+type Message = {
+  id: string;
+  threadId: string;
+  channel: Channel;
+  from: 'business' | 'customer';
+  customerId: string;
+  timestamp: string;      // ISO
+  text?: string;
+  media?: { type: 'image'|'audio'|'pdf'|'video'; url: string; caption?: string };
+  metadata?: Record<string, any>; // delivery, read receipts
+  language?: LanguageCode;
+};
+
+type Thread = {
+  id: string;
+  customerId: string;
+  channel: Channel;
+  subject?: string;
+  lastUpdated: string;
+  status: 'open'|'pending'|'snoozed'|'closed';
+  priority: 'p0'|'p1'|'p2';
+  tags: string[];        // manual + auto
+  unreadCount: number;
+  participants: Array<{name: string; role: 'business'|'customer'}>;
+  // multi-message “bursts” are derived in UI from Message timestamps
+};
+
+type Customer = {
+  id: string;
+  name: string;
+  phone?: string;
+  email?: string;
+  locale: LanguageCode;
+  labels: string[];         // VIP, COD‑risk, Repeat Buyer
+  lastOrderId?: string;
+  kycStatus?: 'unknown'|'verified'|'flagged';
+};
+
+type QuickReply = { id: string; title: string; template: string };
+
+type InventoryItem = { id: string; sku: string; name: string; price: number; stock: number };
+
+type Invoice = { id: string; orderId: string; gstNo?: string; amount: number; pdfUrl?: string };
+
+type AITriage = {
+  threadId: string;
+  intent: 'new_order'|'order_status'|'return'|'complaint'|'general';
+  sentiment: 'positive'|'neutral'|'negative';
+  priorityScore: number;        // 0-100
+  autoTags: string[];           // e.g., 'refund', 'high‑value'
+  keyEntities: Array<{type: 'orderId'|'sku'|'pincode'|'amount'; value: string}>;
+};
+
+type AIAnswer = { query: string; answer: string; citations: string[] };
+
+type User = { id: string; name: string; role: 'agent'|'manager'|'owner' };
+```
+
+---
+
+## Pages (App Router)
+
+* `/login` – mock login (role picker)
+* `/` – redirects to `/inbox`
+* `/inbox` – **Unified Inbox**
+* `/customers` – customer directory + detail
+* `/catalog` – inventory list
+* `/analytics` – dashboards (volume, SLAs, intents, languages, agent load)
+* `/campaigns` – outbound broadcast & drip (consent‑aware, WhatsApp template picker – mocked)
+* `/settings` – channels, teams/permissions, tags, automations, billing/usage
+* `/playground/ai` – AI search & answer lab (for demos/testing)
+
+---
+
+## Core Screens & Components
+
+### 1) Unified Inbox (3‑pane layout)
+
+* **Left pane:** Filters & queues
+
+  * Saved views: “All”, “Unassigned”, “High Priority”, “SLA Breach Risk”, “Refund/Return”, “Cash on Delivery”, “Hinglish”, “Negative Sentiment”.
+  * Filters: channel (WA/IG/SMS/Email), status, priority, tags, date, language, intent, agent, customer labels.
+  * Search: **hybrid** (keyword + semantic mock). Show chips for active filters.
+* **Center pane:** Thread list
+
+  * Virtualized list, unread badges, channel icon, last message preview, auto‑tags, priority pill, time since update.
+  * Bulk actions (assign, close, tag, snooze).
+* **Right pane:** Conversation + composer
+
+  * **Threaded timeline** with **message burst grouping** (group consecutive messages within short intervals to reflect real back‑and‑forth).
+  * Message types: text, image, audio (show transcript chip), file (pdf), template preview.
+  * **Smart highlights:** show extracted entities (order ID, pincode, amount) inline as clickable chips.
+  * **AI side panel**:
+
+    * “Why prioritized?” explanation (priority factors).
+    * Suggested replies (template + dynamic variables).
+    * One‑click **auto‑tag** confirmation.
+    * “Summarize thread” and “Next best action”.
+  * **Composer:**
+
+    * Channel switcher (if omni‑threading enabled), template picker (mocked), variable insert (name, orderId, trackingLink).
+    * Attachments, **UPI deep‑link generator** (mock), **quick invoice** stub.
+    * **Language** dropdown (auto‑detect default; allow Hindi/Hinglish output).
+    * **SLA timer** with warning state.
+
+### 2) Customer 360
+
+* Header: name, labels (VIP, repeat buyer), last seen, channels connected.
+* Tabs:
+
+  * **Timeline** (all threads, orders, invoices, campaigns received).
+  * **Profile** (editable contact info, address, KYC).
+  * **Notes** (agent‑only), **Tasks/Follow‑ups** (snooze/assign).
+  * **RFM & purchase summary** (mock chart).
+
+### 3) Catalog & Orders (lightweight)
+
+* Grid of inventory items; indicators: low stock, fast movers.
+* “Share on WhatsApp” generates a product card message (mock).
+* Quick order draft: select items → amount → **create invoice placeholder**.
+
+### 4) Analytics
+
+* Volume by channel, intents, languages.
+* SLA compliance, first response time, resolution time.
+* Agent workload heatmap.
+* **Top auto‑tags** and sentiment trend.
+* Export CSV (mock).
+
+### 5) Campaigns (compliant & consent‑aware)
+
+* Segmentation builder: tags, last purchase, language, city/pincode.
+* Template picker (mock), schedule, throttle, **DND windows**.
+* Result view: delivered/read/replied funnel + opt‑outs.
+
+### 6) Settings
+
+* Channels: **WhatsApp**, Instagram DM, SMS, (Email) — show connection status (mock).
+* Teams & roles: granular privileges (reply, bulk actions, templates, campaigns).
+* Tags & taxonomies, automations (rules engine), SLA policies.
+* Billing/usage: **LLM call budgets & caps** (per team), cost estimator.
+
+---
+
+## AI Features (UI‑first, mocked services)
+
+> Implement as **deterministic mocks** (no external calls), with clear **adapters** in `@/lib/ai/*` so we can plug real services later.
+
+1. **AI Triage (per thread)**
+
+   * Compute & show: intent, sentiment, priority score, auto‑tags, key entities.
+   * “Explain” tooltip: show the factors (negative sentiment, VIP label, COD return keyword, etc.).
+   * Badge “Hindi/Hinglish detected”.
+
+2. **AI Search (global)**
+
+   * Unified search bar: “semantic + keyword” over messages, customers, tags.
+   * Return results grouped by entity type with **highlighted snippets**.
+   * **Filters**: channel, date, language, sentiment, has‑media, has‑invoice.
+
+3. **AI Suggested Replies**
+
+   * 3 variants: quick, empathetic, informative.
+   * Respect chosen language; insert variables from context (customer name, orderId).
+   * One‑click insert + edit.
+
+4. **AI Summaries**
+
+   * Per thread summary; “since last agent reply” option.
+   * Customer 360 “relationship summary”.
+
+5. **Entity Extraction Chips**
+
+   * Inline chips for orderId, pincode, phone, amounts; click to copy/add tag/open order.
+
+6. **Cost Controls**
+
+   * Settings → **LLM budget per workspace/team/agent**, hard/soft limits, fallback to lightweight heuristics.
+   * UI shows when suggestions are paused due to budget caps.
+
+---
+
+## Conversation Threading & Burst Grouping (crucial)
+
+* Implement **burst grouping** logic on the client:
+
+  * Group messages from the same sender if **time gap < 2 minutes** (configurable).
+  * Visually show grouped bubble with per‑message timestamps on hover.
+  * Attachments within burst keep order; text wraps gracefully; show message status icons.
+* Allow **message linking** across threads (e.g., customer replied on a different channel): UI affordance to “Link to another thread”, visually show cross‑link pill.
+
+---
+
+## India‑specific Differentiators (must show in UI)
+
+* **UPI payment link generator** in composer (stub; copy link button).
+* **GST invoice hook**: button in thread to “Create Invoice” (opens side drawer form → saves mock Invoice & shows a “PDF ready” badge).
+* **Low‑bandwidth mode:** toggle in top‑bar → hides avatars, disables auto media preload, reduces animation; show skeletons.
+* **Multilingual UX:** default English with Hindi/Hinglish options; **input method hint**; show transliteration helper (mock).
+* **Pincode awareness:** extracted pin codes become filterable chips; show delivery‑time tooltip (mock SLA ranges per pincode).
+* **COD & returns shortcuts:** quick macros in composer (pre‑filled replies & checklists).
+* **Voice notes:** audio messages show waveform + “Transcript” chip (mock).
+* **WhatsApp template compliance:** identify messages sent as templates vs free‑form (mock labels), consent/opt‑out indicators.
+* **DND windows & festival calendars** (Diwali, Holi): campaigns page warns if schedule hits DND/festival.
+
+---
+
+## Lists, Tables, and Performance
+
+* **Virtualized** thread list & customer list (react‑virtualized / react‑window).
+* Server components for list shells + client components for interactions.
+* **Pinned queues**, **infinite scroll**, **sticky filters**.
+* Keyboard shortcuts:
+
+  * `J/K` next/prev thread, `A` assign, `T` tag, `E` quick reply, `S` snooze.
+
+---
+
+## Reusable Components (export from `@/components`)
+
+* `UnifiedLayout` (3‑pane)
+* `ThreadList`, `ThreadItem`, `ThreadFilters`
+* `MessageBubble`, `MessageBurst`, `MessageActions`
+* `Composer` (templating, variables, language picker, UPI link, attachments)
+* `AISidePanel` (suggestions, summary, reasons)
+* `EntityChips` (orderId/pincode/amount)
+* `CustomerCard`, `CustomerProfile`, `CustomerTimeline`
+* `KPIWidgets` (cards, mini‑charts)
+* `SLAIndicator`, `PriorityPill`, `TagPills`
+* `DataTable` (AntD table wrapper with presets, row selection, column toggles)
+
+Each component must have: Storybook‑style MDX examples (if feasible in Replit) or a `README.md` usage snippet.
+
+---
+
+## Theming & Branding
+
+* Create `theme/tokens.ts` mapping to AntD tokens (primary = deep blue, neutrals, success/warn).
+* Light mode default; dark mode toggle (persist in localStorage).
+* High‑contrast mode for accessibility.
+
+---
+
+## Accessibility & i18n
+
+* Respect ARIA roles for lists, buttons, dialogs.
+* Focus management for modals/drawers.
+* All labels translatable; provide `en`, `hi`, `hi-hi` message catalogs with \~30 common strings.
+
+---
+
+## Settings → Automations (Rules Engine UI)
+
+* If \[condition] then \[action] builder (UI only, save JSON):
+
+  * Conditions: channel, contains keywords, sentiment, tag present, language, unread > X minutes, customer label.
+  * Actions: assign to team, add tag, set priority, send template, snooze, escalate.
+* Show rule evaluation preview on a sample message.
+
+---
+
+## Analytics (seed with fake data)
+
+* Cards: Total conversations, First Response Time (avg), Resolution Time, SLA %, CSAT (mock).
+* Charts: by channel, by intent, by language; agent leaderboard.
+* Export CSV button (generates client‑side CSV).
+
+---
+
+## Compliance & Privacy (UI signals)
+
+* “Consent” and “Opt‑out” badges on customer and thread.
+* “Data Residency: India” note in settings (informational).
+* Audit log (UI list) for critical actions (assign/close/campaign send).
+
+---
+
+## Testing & Deliverables
+
+* Add Playwright tests for:
+
+  1. Opening a thread and sending a reply.
+  2. Applying filters and verifying the thread list updates.
+  3. Creating an automation rule and confirming saved JSON.
+  4. Composing with a template + variable insert.
+* Add unit tests for `burstGrouping()` utility.
+* Provide **seed data** JSON (`/seed/*`): customers, threads, messages (include multi‑message bursts, media, Hinglish), inventory, invoices.
+* Provide `README.md` with:
+
+  * How to run in Replit.
+  * Where to replace mocks with real APIs (adapters in `@/lib/ai`, `@/lib/channels`).
+  * Design decisions & future integration notes (WhatsApp Cloud API, Shiprocket/Delhivery, Razorpay/UPI, GST invoice services).
+
+---
+
+## Nice‑to‑Have (if time permits)
+
+* **Offline‑first cache** using React Query persist.
+* **Agent collision** indicator: show when another agent is viewing the same thread (mock presence).
+* **Canned flows**: Refund flow wizard (collect bank/UPI, reason, pickup address).
+* **Webhooks console**: mock events viewer for WA/IG/SMS.
+
+---
+
+## Acceptance Criteria
+
+* App compiles with zero TS errors; lint passes.
+* Unified inbox works with filters, burst grouping, and AI side panel (mocked).
+* Composer supports templates, variables, UPI link, language switch.
+* Customer 360, Catalog, Analytics, Campaigns, Settings screens are present and navigable.
+* Theming tokens & dark mode functioning.
+* Seed data demonstrates India‑specific cases (Hinglish, COD, pincode extraction, festival warning).
+* Tests for critical flows pass in Replit.
+
+---
+
+**Build this exactly as specified. If any library is unavailable on Replit, substitute the closest equivalent but keep the same component boundaries and public interfaces.**
