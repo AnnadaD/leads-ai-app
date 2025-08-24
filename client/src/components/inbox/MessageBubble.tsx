@@ -1,0 +1,203 @@
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import EntityChip from "@/components/common/EntityChip";
+import { Check, CheckCheck, Download, Play, FileText } from "lucide-react";
+import { format } from 'date-fns';
+import type { Message, Customer } from "@shared/schema";
+
+interface MessageBubbleProps {
+  message: Message;
+  customer?: Customer;
+  showAvatar?: boolean;
+  showTimestamp?: boolean;
+}
+
+export default function MessageBubble({ 
+  message, 
+  customer, 
+  showAvatar = false, 
+  showTimestamp = true 
+}: MessageBubbleProps) {
+  const isFromBusiness = message.from === 'business';
+  
+  const formatTime = (timestamp: string) => {
+    return format(new Date(timestamp), 'h:mm a');
+  };
+
+  const renderMediaContent = () => {
+    if (!message.media) return null;
+
+    const media = message.media as any;
+    
+    switch (media.type) {
+      case 'image':
+        return (
+          <div className="mb-2">
+            <div className="w-48 h-32 bg-gray-100 dark:bg-gray-800 rounded-lg flex items-center justify-center">
+              <span className="text-gray-500 text-sm">🖼️ Image</span>
+            </div>
+            {media.caption && (
+              <p className="text-sm mt-2">{media.caption}</p>
+            )}
+          </div>
+        );
+        
+      case 'audio':
+        return (
+          <div className="mb-2 flex items-center space-x-3 p-3 bg-gray-100 dark:bg-gray-800 rounded-lg">
+            <Button size="sm" variant="ghost">
+              <Play className="w-4 h-4" />
+            </Button>
+            <div className="flex-1">
+              <div className="w-32 h-1 bg-gray-300 dark:bg-gray-600 rounded-full">
+                <div className="w-8 h-1 bg-primary-500 rounded-full"></div>
+              </div>
+            </div>
+            <span className="text-xs text-gray-500">0:15</span>
+            <Badge variant="secondary" className="text-xs">
+              Transcript
+            </Badge>
+          </div>
+        );
+        
+      case 'pdf':
+        return (
+          <div className="mb-2 flex items-center space-x-3 p-3 bg-gray-100 dark:bg-gray-800 rounded-lg">
+            <FileText className="w-6 h-6 text-red-500" />
+            <div className="flex-1">
+              <p className="text-sm font-medium">Document.pdf</p>
+              <p className="text-xs text-gray-500">245 KB</p>
+            </div>
+            <Button size="sm" variant="ghost">
+              <Download className="w-4 h-4" />
+            </Button>
+          </div>
+        );
+        
+      default:
+        return (
+          <div className="mb-2 p-3 bg-gray-100 dark:bg-gray-800 rounded-lg">
+            <span className="text-sm text-gray-600 dark:text-gray-400">
+              Unsupported media type: {media.type}
+            </span>
+          </div>
+        );
+    }
+  };
+
+  const extractEntities = (text?: string) => {
+    if (!text) return [];
+    
+    const entities = [];
+    
+    // Order ID pattern
+    const orderIds = text.match(/#\d+/g);
+    if (orderIds) {
+      orderIds.forEach(id => {
+        entities.push({ type: 'orderId', value: id });
+      });
+    }
+    
+    // UPI pattern
+    const upiPattern = /\bUPI\b/gi;
+    if (upiPattern.test(text)) {
+      entities.push({ type: 'payment', value: 'UPI' });
+    }
+    
+    return entities;
+  };
+
+  const entities = extractEntities(message.text);
+
+  return (
+    <div 
+      className={`flex items-start space-x-3 ${isFromBusiness ? 'justify-end' : ''}`}
+      data-testid={`message-bubble-${message.id}`}
+    >
+      {!isFromBusiness && showAvatar && (
+        <div className="w-8 h-8 bg-gray-300 dark:bg-neutral-600 rounded-full flex items-center justify-center flex-shrink-0">
+          <span className="text-xs font-medium text-gray-700 dark:text-gray-300">
+            {customer?.name?.charAt(0)?.toUpperCase() || 'C'}
+          </span>
+        </div>
+      )}
+      
+      <div className={`flex-1 ${isFromBusiness ? 'flex justify-end' : ''}`}>
+        <div 
+          className={`rounded-lg p-3 max-w-xs ${
+            isFromBusiness 
+              ? 'bg-primary-500 text-white' 
+              : 'bg-gray-100 dark:bg-neutral-700'
+          }`}
+        >
+          {renderMediaContent()}
+          
+          {message.text && (
+            <p className={`text-sm ${
+              isFromBusiness 
+                ? 'text-white' 
+                : 'text-gray-900 dark:text-white'
+            }`} data-testid={`message-text-${message.id}`}>
+              {message.text}
+            </p>
+          )}
+          
+          {/* Entity Chips */}
+          {entities.length > 0 && (
+            <div className="flex flex-wrap gap-1 mt-2">
+              {entities.map((entity, index) => (
+                <EntityChip
+                  key={index}
+                  type={entity.type}
+                  value={entity.value}
+                  size="sm"
+                  data-testid={`entity-chip-${message.id}-${index}`}
+                />
+              ))}
+            </div>
+          )}
+          
+          {/* Message metadata */}
+          <div className={`flex items-center justify-between mt-2 ${
+            isFromBusiness ? 'text-primary-100' : 'text-gray-500 dark:text-gray-400'
+          }`}>
+            {showTimestamp && (
+              <div className="text-xs" data-testid={`message-time-${message.id}`}>
+                {formatTime(message.timestamp)}
+              </div>
+            )}
+            
+            {isFromBusiness && (
+              <div className="flex items-center space-x-1 ml-2">
+                {message.metadata?.delivered ? (
+                  <CheckCheck className="w-3 h-3" />
+                ) : (
+                  <Check className="w-3 h-3" />
+                )}
+              </div>
+            )}
+          </div>
+          
+          {/* Language detection badge */}
+          {message.language && message.language !== 'en' && (
+            <Badge 
+              variant="secondary" 
+              className="mt-2 text-xs"
+              data-testid={`language-badge-${message.id}`}
+            >
+              {message.language === 'hi' ? 'हिंदी detected' : 
+               message.language === 'hi-hi' ? 'Hinglish detected' : 
+               `${message.language} detected`}
+            </Badge>
+          )}
+        </div>
+      </div>
+      
+      {isFromBusiness && showAvatar && (
+        <div className="w-8 h-8 bg-primary-500 rounded-full flex items-center justify-center flex-shrink-0">
+          <span className="text-xs font-medium text-white">A</span>
+        </div>
+      )}
+    </div>
+  );
+}

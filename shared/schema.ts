@@ -1,0 +1,261 @@
+import { sql } from 'drizzle-orm';
+import {
+  index,
+  jsonb,
+  pgTable,
+  timestamp,
+  varchar,
+  text,
+  integer,
+  boolean,
+  uuid,
+  pgEnum,
+} from "drizzle-orm/pg-core";
+import { createInsertSchema } from "drizzle-zod";
+import { z } from "zod";
+
+// Session storage table (required for Replit Auth)
+export const sessions = pgTable(
+  "sessions",
+  {
+    sid: varchar("sid").primaryKey(),
+    sess: jsonb("sess").notNull(),
+    expire: timestamp("expire").notNull(),
+  },
+  (table) => [index("IDX_session_expire").on(table.expire)],
+);
+
+// User storage table (required for Replit Auth)
+export const users = pgTable("users", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  email: varchar("email").unique(),
+  firstName: varchar("first_name"),
+  lastName: varchar("last_name"),
+  profileImageUrl: varchar("profile_image_url"),
+  role: varchar("role").default('agent'),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Enums
+export const channelEnum = pgEnum('channel', ['whatsapp', 'instagram', 'sms', 'email']);
+export const languageEnum = pgEnum('language', ['en', 'hi', 'hi-hi']);
+export const statusEnum = pgEnum('status', ['open', 'pending', 'snoozed', 'closed']);
+export const priorityEnum = pgEnum('priority', ['p0', 'p1', 'p2']);
+export const senderEnum = pgEnum('sender', ['business', 'customer']);
+export const intentEnum = pgEnum('intent', ['new_order', 'order_status', 'return', 'complaint', 'general']);
+export const sentimentEnum = pgEnum('sentiment', ['positive', 'neutral', 'negative']);
+export const kycStatusEnum = pgEnum('kyc_status', ['unknown', 'verified', 'flagged']);
+
+// Customers table
+export const customers = pgTable("customers", {
+  id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: varchar("name").notNull(),
+  phone: varchar("phone"),
+  email: varchar("email"),
+  locale: languageEnum("locale").default('en'),
+  labels: text("labels").array().default(sql`'{}'::text[]`),
+  lastOrderId: varchar("last_order_id"),
+  kycStatus: kycStatusEnum("kyc_status").default('unknown'),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Threads table
+export const threads = pgTable("threads", {
+  id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+  customerId: uuid("customer_id").references(() => customers.id).notNull(),
+  channel: channelEnum("channel").notNull(),
+  subject: varchar("subject"),
+  lastUpdated: timestamp("last_updated").defaultNow(),
+  status: statusEnum("status").default('open'),
+  priority: priorityEnum("priority").default('p2'),
+  tags: text("tags").array().default(sql`'{}'::text[]`),
+  unreadCount: integer("unread_count").default(0),
+  assignedTo: varchar("assigned_to").references(() => users.id),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Messages table
+export const messages = pgTable("messages", {
+  id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+  threadId: uuid("thread_id").references(() => threads.id).notNull(),
+  channel: channelEnum("channel").notNull(),
+  from: senderEnum("from").notNull(),
+  customerId: uuid("customer_id").references(() => customers.id).notNull(),
+  timestamp: timestamp("timestamp").defaultNow(),
+  text: text("text"),
+  media: jsonb("media"),
+  metadata: jsonb("metadata").default(sql`'{}'::jsonb`),
+  language: languageEnum("language"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// AI Triage table
+export const aiTriage = pgTable("ai_triage", {
+  id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+  threadId: uuid("thread_id").references(() => threads.id).notNull(),
+  intent: intentEnum("intent").notNull(),
+  sentiment: sentimentEnum("sentiment").notNull(),
+  priorityScore: integer("priority_score").default(0),
+  autoTags: text("auto_tags").array().default(sql`'{}'::text[]`),
+  keyEntities: jsonb("key_entities").default(sql`'[]'::jsonb`),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Quick Replies table
+export const quickReplies = pgTable("quick_replies", {
+  id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+  title: varchar("title").notNull(),
+  template: text("template").notNull(),
+  language: languageEnum("language").default('en'),
+  createdBy: varchar("created_by").references(() => users.id),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Inventory Items table
+export const inventoryItems = pgTable("inventory_items", {
+  id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+  sku: varchar("sku").unique().notNull(),
+  name: varchar("name").notNull(),
+  price: integer("price").notNull(),
+  stock: integer("stock").default(0),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Invoices table
+export const invoices = pgTable("invoices", {
+  id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+  orderId: varchar("order_id").notNull(),
+  customerId: uuid("customer_id").references(() => customers.id).notNull(),
+  gstNo: varchar("gst_no"),
+  amount: integer("amount").notNull(),
+  pdfUrl: varchar("pdf_url"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Campaigns table
+export const campaigns = pgTable("campaigns", {
+  id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: varchar("name").notNull(),
+  channel: channelEnum("channel").notNull(),
+  template: text("template").notNull(),
+  targetSegment: jsonb("target_segment").default(sql`'{}'::jsonb`),
+  scheduledAt: timestamp("scheduled_at"),
+  status: varchar("status").default('draft'),
+  sentCount: integer("sent_count").default(0),
+  deliveredCount: integer("delivered_count").default(0),
+  readCount: integer("read_count").default(0),
+  createdBy: varchar("created_by").references(() => users.id),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Enum type exports
+export type Channel = typeof channelEnum.enumValues[number];
+export type Language = typeof languageEnum.enumValues[number];
+export type Status = typeof statusEnum.enumValues[number];
+export type Priority = typeof priorityEnum.enumValues[number];
+export type Sender = typeof senderEnum.enumValues[number];
+export type Intent = typeof intentEnum.enumValues[number];
+export type Sentiment = typeof sentimentEnum.enumValues[number];
+export type KycStatus = typeof kycStatusEnum.enumValues[number];
+
+// Type exports
+export type UpsertUser = typeof users.$inferInsert;
+export type User = typeof users.$inferSelect;
+
+export type InsertCustomer = typeof customers.$inferInsert;
+export type Customer = typeof customers.$inferSelect;
+
+export type InsertThread = typeof threads.$inferInsert;
+export type Thread = typeof threads.$inferSelect;
+
+export type InsertMessage = typeof messages.$inferInsert;
+export type Message = typeof messages.$inferSelect;
+
+export type InsertAITriage = typeof aiTriage.$inferInsert;
+export type AITriage = typeof aiTriage.$inferSelect;
+
+export type InsertQuickReply = typeof quickReplies.$inferInsert;
+export type QuickReply = typeof quickReplies.$inferSelect;
+
+export type InsertInventoryItem = typeof inventoryItems.$inferInsert;
+export type InventoryItem = typeof inventoryItems.$inferSelect;
+
+export type InsertInvoice = typeof invoices.$inferInsert;
+export type Invoice = typeof invoices.$inferSelect;
+
+export type InsertCampaign = typeof campaigns.$inferInsert;
+export type Campaign = typeof campaigns.$inferSelect;
+
+// Zod schemas
+export const insertUserSchema = createInsertSchema(users).pick({
+  email: true,
+  firstName: true,
+  lastName: true,
+  profileImageUrl: true,
+  role: true,
+});
+
+export const insertCustomerSchema = createInsertSchema(customers).pick({
+  name: true,
+  phone: true,
+  email: true,
+  locale: true,
+  labels: true,
+  lastOrderId: true,
+  kycStatus: true,
+});
+
+export const insertThreadSchema = createInsertSchema(threads).pick({
+  customerId: true,
+  channel: true,
+  subject: true,
+  status: true,
+  priority: true,
+  tags: true,
+  assignedTo: true,
+});
+
+export const insertMessageSchema = createInsertSchema(messages).pick({
+  threadId: true,
+  channel: true,
+  from: true,
+  customerId: true,
+  text: true,
+  media: true,
+  metadata: true,
+  language: true,
+});
+
+export const insertQuickReplySchema = createInsertSchema(quickReplies).pick({
+  title: true,
+  template: true,
+  language: true,
+  createdBy: true,
+});
+
+export const insertInventoryItemSchema = createInsertSchema(inventoryItems).pick({
+  sku: true,
+  name: true,
+  price: true,
+  stock: true,
+});
+
+export const insertInvoiceSchema = createInsertSchema(invoices).pick({
+  orderId: true,
+  customerId: true,
+  gstNo: true,
+  amount: true,
+  pdfUrl: true,
+});
+
+export const insertCampaignSchema = createInsertSchema(campaigns).pick({
+  name: true,
+  channel: true,
+  template: true,
+  targetSegment: true,
+  scheduledAt: true,
+  createdBy: true,
+});
