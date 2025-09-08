@@ -138,21 +138,36 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post('/api/messages', isAuthenticated, async (req, res) => {
     try {
       const messageData = insertMessageSchema.parse(req.body);
+      console.log('\n=== MESSAGE CREATION DEBUG ===');
+      console.log('Message data:', JSON.stringify(messageData, null, 2));
+      console.log('From:', messageData.from);
+      console.log('Channel:', messageData.channel);
+      console.log('Customer ID:', messageData.customerId);
+      
       const message = await storage.createMessage(messageData);
       
       // If this is a business message to a WhatsApp thread, send it via WhatsApp API
       if (messageData.from === 'business' && messageData.channel === 'whatsapp' && messageData.customerId) {
-        console.log('Sending business reply via WhatsApp API...');
-        const whatsappResult = await WhatsAppSender.sendMessageToCustomer(
-          messageData.customerId,
-          messageData.text || ''
-        );
-        
-        if (whatsappResult) {
-          console.log('WhatsApp message sent successfully to customer');
-        } else {
-          console.log('Failed to send WhatsApp message, but message saved to CRM');
+        console.log('✅ CONDITIONS MET - Sending business reply via WhatsApp API...');
+        try {
+          const whatsappResult = await WhatsAppSender.sendMessageToCustomer(
+            messageData.customerId,
+            messageData.text || ''
+          );
+          
+          if (whatsappResult) {
+            console.log('✅ WhatsApp message sent successfully to customer');
+          } else {
+            console.log('❌ Failed to send WhatsApp message, but message saved to CRM');
+          }
+        } catch (whatsappError) {
+          console.error('❌ WhatsApp sending error:', whatsappError);
         }
+      } else {
+        console.log('❌ CONDITIONS NOT MET for WhatsApp sending:');
+        console.log('  - Is business?', messageData.from === 'business');
+        console.log('  - Is WhatsApp?', messageData.channel === 'whatsapp');
+        console.log('  - Has customer?', !!messageData.customerId);
       }
       
       res.status(201).json(message);
