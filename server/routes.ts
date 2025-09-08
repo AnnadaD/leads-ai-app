@@ -363,7 +363,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post('/api/webhooks/whatsapp', async (req, res) => {
     try {
       const body = req.body;
-      console.log('WhatsApp webhook received:', JSON.stringify(body, null, 2));
+      console.log('\n=== WHATSAPP WEBHOOK RECEIVED ===');
+      console.log('Timestamp:', new Date().toISOString());
+      console.log('Headers:', req.headers);
+      console.log('Body:', JSON.stringify(body, null, 2));
       console.log('Body object type:', body.object);
       console.log('Entry exists:', !!body.entry);
       
