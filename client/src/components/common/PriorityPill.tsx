@@ -18,31 +18,31 @@ export default function PriorityPill({
     switch (priority) {
       case 'p0':
         return {
-          label: 'Critical',
+          label: 'Urgent',
           color: 'bg-red-500',
-          variant: 'destructive' as const,
-          dotClass: 'priority-p0'
+          textColor: 'text-red-700',
+          bgColor: 'bg-red-50'
         };
       case 'p1':
         return {
-          label: 'High',
-          color: 'bg-yellow-500',
-          variant: 'secondary' as const,
-          dotClass: 'priority-p1'
+          label: 'Important',
+          color: 'bg-orange-500',
+          textColor: 'text-orange-700',
+          bgColor: 'bg-orange-50'
         };
       case 'p2':
         return {
           label: 'Normal',
-          color: 'bg-green-500',
-          variant: 'default' as const,
-          dotClass: 'priority-p2'
+          color: 'bg-gray-400',
+          textColor: 'text-gray-600',
+          bgColor: 'bg-gray-50'
         };
       default:
         return {
-          label: 'Unknown',
-          color: 'bg-gray-500',
-          variant: 'secondary' as const,
-          dotClass: 'bg-gray-500'
+          label: 'Normal',
+          color: 'bg-gray-400',
+          textColor: 'text-gray-600',
+          bgColor: 'bg-gray-50'
         };
     }
   };
@@ -57,21 +57,20 @@ export default function PriorityPill({
 
   if (showLabel) {
     return (
-      <Badge 
-        variant={config.variant}
-        className={`flex items-center space-x-1 ${className}`}
+      <div 
+        className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${config.bgColor} ${config.textColor} ${className}`}
         title={`Priority: ${config.label}`}
         {...props}
       >
-        <span className={`${config.dotClass} ${sizeClass} rounded-full flex-shrink-0`}></span>
-        <span className="text-xs">{config.label}</span>
-      </Badge>
+        <span className={`${config.color} ${sizeClass} rounded-full mr-1 flex-shrink-0`}></span>
+        {config.label}
+      </div>
     );
   }
 
   return (
     <span 
-      className={`${config.dotClass} ${sizeClass} rounded-full ${className}`}
+      className={`${config.color} ${sizeClass} rounded-full ${className}`}
       title={`Priority: ${config.label}`}
       {...props}
     ></span>

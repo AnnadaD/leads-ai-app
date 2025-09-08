@@ -1,4 +1,5 @@
 import { Badge } from "@/components/ui/badge";
+import { MessageCircle, Mail } from "lucide-react";
 
 interface ChannelIconProps {
   channel: string;
@@ -19,36 +20,22 @@ export default function ChannelIcon({
       case 'whatsapp':
         return {
           label: 'WhatsApp',
-          bgColor: 'channel-whatsapp',
-          icon: '💬',
-          textColor: 'text-white'
-        };
-      case 'instagram':
-        return {
-          label: 'Instagram',
-          bgColor: 'channel-instagram',
-          icon: '📷',
-          textColor: 'text-white'
-        };
-      case 'sms':
-        return {
-          label: 'SMS',
-          bgColor: 'channel-sms',
-          icon: '💬',
+          bgColor: 'bg-green-600',
+          icon: MessageCircle,
           textColor: 'text-white'
         };
       case 'email':
         return {
           label: 'Email',
-          bgColor: 'channel-email',
-          icon: '📧',
+          bgColor: 'bg-blue-600',
+          icon: Mail,
           textColor: 'text-white'
         };
       default:
         return {
           label: 'Unknown',
           bgColor: 'bg-gray-500',
-          icon: '💬',
+          icon: MessageCircle,
           textColor: 'text-white'
         };
     }
@@ -62,13 +49,15 @@ export default function ChannelIcon({
     lg: 'w-10 h-10 text-base'
   }[size];
 
+  const IconComponent = config.icon;
+  
   const iconElement = (
     <div 
       className={`${config.bgColor} ${sizeClasses} ${config.textColor} rounded-lg flex items-center justify-center flex-shrink-0 ${className}`}
       title={config.label}
       {...props}
     >
-      <span>{config.icon}</span>
+      <IconComponent className="w-4 h-4" />
     </div>
   );
 

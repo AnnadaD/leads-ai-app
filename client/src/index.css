@@ -68,11 +68,9 @@
   --priority-p1: hsl(40 95% 55%);
   --priority-p2: hsl(120 60% 50%);
   
-  /* Channel colors */
+  /* Channel colors - Simplified for WhatsApp and Email only */
   --whatsapp: hsl(122 39% 49%);
-  --instagram: hsl(315 100% 60%);
-  --sms: hsl(210 100% 56%);
-  --email: hsl(0 0% 45%);
+  --email: hsl(216 84% 54%);
 }
 
 .dark {
@@ -117,6 +115,31 @@
 }
 
 @layer components {
+  /* Clean, minimal design for Indian SMB users */
+  .clean-card {
+    @apply bg-white border border-gray-200 rounded-lg shadow-sm;
+  }
+  
+  .priority-urgent {
+    @apply bg-red-50 text-red-700 border-red-200;
+  }
+  
+  .priority-important {
+    @apply bg-orange-50 text-orange-700 border-orange-200;
+  }
+  
+  .priority-normal {
+    @apply bg-gray-50 text-gray-600 border-gray-200;
+  }
+  
+  .channel-whatsapp {
+    @apply bg-green-600 text-white;
+  }
+  
+  .channel-email {
+    @apply bg-blue-600 text-white;
+  }
+  
   .message-burst {
     @apply relative;
   }
