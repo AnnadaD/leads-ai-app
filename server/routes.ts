@@ -11,8 +11,11 @@ import {
   insertInvoiceSchema,
   insertCampaignSchema,
   insertWhatsappConfigSchema,
+  whatsappConfigs,
 } from "@shared/schema";
 import { analyzeMessage, generateReplyForIndianSMB } from "./gemini";
+import { db } from "./db";
+import { eq } from "drizzle-orm";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Auth middleware
@@ -323,7 +326,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
           .from(whatsappConfigs)
           .where(eq(whatsappConfigs.isActive, true));
         
-        const matchingConfig = configs.find(config => config.verifyToken === token);
+        console.log('Found active configs:', configs.length);
+        console.log('Looking for token:', token);
+        configs.forEach(config => {
+          console.log('Config token:', config.verifyToken, 'User:', config.userId);
+        });
+        
+        const matchingConfig = configs.find((config: any) => config.verifyToken === token);
         
         if (matchingConfig) {
           console.log('WhatsApp webhook verified successfully for user:', matchingConfig.userId);
