@@ -38,7 +38,7 @@ export const users = pgTable("users", {
 });
 
 // Enums
-export const channelEnum = pgEnum('channel', ['whatsapp', 'instagram', 'sms', 'email']);
+export const channelEnum = pgEnum('channel', ['whatsapp', 'email']);
 export const languageEnum = pgEnum('language', ['en', 'hi', 'hi-hi']);
 export const statusEnum = pgEnum('status', ['open', 'pending', 'snoozed', 'closed']);
 export const priorityEnum = pgEnum('priority', ['p0', 'p1', 'p2']);
@@ -135,6 +135,21 @@ export const invoices = pgTable("invoices", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+// WhatsApp Business configuration table
+export const whatsappConfigs = pgTable("whatsapp_configs", {
+  id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").references(() => users.id).notNull(),
+  accessToken: text("access_token").notNull(),
+  phoneNumberId: varchar("phone_number_id").notNull(),
+  businessAccountId: varchar("business_account_id").notNull(),
+  verifyToken: varchar("verify_token").notNull(),
+  webhookUrl: varchar("webhook_url"),
+  displayPhoneNumber: varchar("display_phone_number"),
+  isActive: boolean("is_active").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
 // Campaigns table
 export const campaigns = pgTable("campaigns", {
   id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
@@ -185,6 +200,9 @@ export type InventoryItem = typeof inventoryItems.$inferSelect;
 
 export type InsertInvoice = typeof invoices.$inferInsert;
 export type Invoice = typeof invoices.$inferSelect;
+
+export type InsertWhatsappConfig = typeof whatsappConfigs.$inferInsert;
+export type WhatsappConfig = typeof whatsappConfigs.$inferSelect;
 
 export type InsertCampaign = typeof campaigns.$inferInsert;
 export type Campaign = typeof campaigns.$inferSelect;
@@ -249,6 +267,16 @@ export const insertInvoiceSchema = createInsertSchema(invoices).pick({
   gstNo: true,
   amount: true,
   pdfUrl: true,
+});
+
+export const insertWhatsappConfigSchema = createInsertSchema(whatsappConfigs).pick({
+  userId: true,
+  accessToken: true,
+  phoneNumberId: true,
+  businessAccountId: true,
+  verifyToken: true,
+  displayPhoneNumber: true,
+  isActive: true,
 });
 
 export const insertCampaignSchema = createInsertSchema(campaigns).pick({
