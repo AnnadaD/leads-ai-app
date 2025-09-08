@@ -8,6 +8,7 @@ import {
   inventoryItems,
   invoices,
   campaigns,
+  whatsappConfigs,
   type User,
   type UpsertUser,
   type Customer,
@@ -26,6 +27,8 @@ import {
   type InsertInvoice,
   type Campaign,
   type InsertCampaign,
+  type WhatsappConfig,
+  type InsertWhatsappConfig,
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc, and, or, ilike, sql, count } from "drizzle-orm";
@@ -88,9 +91,15 @@ export interface IStorage {
     averageResponseTime: number;
     slaCompliance: number;
     sentimentDistribution: { positive: number; neutral: number; negative: number };
-    channelDistribution: { whatsapp: number; instagram: number; sms: number; email: number };
+    channelDistribution: { whatsapp: number; email: number };
     languageDistribution: { en: number; hi: number; hinglish: number };
   }>;
+
+  // WhatsApp operations
+  getWhatsAppConfig(userId: string): Promise<WhatsappConfig | undefined>;
+  createWhatsAppConfig(config: InsertWhatsappConfig): Promise<WhatsappConfig>;
+  getCustomerByPhone(phone: string): Promise<Customer | undefined>;
+  getThreadByCustomerAndChannel(customerId: string, channel: string): Promise<Thread | undefined>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -330,8 +339,6 @@ export class DatabaseStorage implements IStorage {
 
     const channelDistribution = {
       whatsapp: 0,
-      instagram: 0,
-      sms: 0,
       email: 0,
     };
 
@@ -392,6 +399,67 @@ export class DatabaseStorage implements IStorage {
       channelDistribution,
       languageDistribution,
     };
+  }
+
+  // WhatsApp operations
+  async getWhatsAppConfig(userId: string): Promise<WhatsappConfig | undefined> {
+    const [config] = await db
+      .select()
+      .from(whatsappConfigs)
+      .where(and(eq(whatsappConfigs.userId, userId), eq(whatsappConfigs.isActive, true)))
+      .orderBy(desc(whatsappConfigs.createdAt))
+      .limit(1);
+    return config;
+  }
+
+  async createWhatsAppConfig(configData: InsertWhatsappConfig): Promise<WhatsappConfig> {
+    // Deactivate existing configs for this user
+    await db
+      .update(whatsappConfigs)
+      .set({ isActive: false, updatedAt: new Date() })
+      .where(eq(whatsappConfigs.userId, configData.userId));
+    
+    // Create new active config
+    const [config] = await db
+      .insert(whatsappConfigs)
+      .values(configData)
+      .returning();
+    return config;
+  }
+
+  async getCustomerByPhone(phone: string): Promise<Customer | undefined> {
+    const [customer] = await db
+      .select()
+      .from(customers)
+      .where(eq(customers.phone, phone))
+      .limit(1);
+    return customer;
+  }
+
+  async getThreadByCustomerAndChannel(customerId: string, channel: string): Promise<Thread | undefined> {
+    const [thread] = await db
+      .select()
+      .from(threads)
+      .where(and(
+        eq(threads.customerId, customerId),
+        eq(threads.channel, channel as any),
+        or(
+          eq(threads.status, 'open'),
+          eq(threads.status, 'pending'),
+          eq(threads.status, 'snoozed')
+        )
+      ))
+      .orderBy(desc(threads.lastUpdated))
+      .limit(1);
+    return thread;
+  }
+
+  async createAITriage(triageData: InsertAITriage): Promise<AITriage> {
+    const [triage] = await db
+      .insert(aiTriage)
+      .values(triageData)
+      .returning();
+    return triage;
   }
 }
 

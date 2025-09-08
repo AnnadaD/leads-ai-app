@@ -10,7 +10,9 @@ import {
   insertInventoryItemSchema,
   insertInvoiceSchema,
   insertCampaignSchema,
+  insertWhatsappConfigSchema,
 } from "@shared/schema";
+import { analyzeMessage, generateReplyForIndianSMB } from "./gemini";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Auth middleware
@@ -252,23 +254,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // AI Mock endpoints
+  // AI endpoints with Gemini
   app.post('/api/ai/analyze-message', isAuthenticated, async (req, res) => {
     try {
       const { text, language } = req.body;
-      
-      // Mock AI analysis
-      const analysis = {
-        intent: 'order_status',
-        sentiment: 'neutral',
-        priorityScore: 65,
-        autoTags: ['order-status'],
-        keyEntities: [
-          { type: 'orderId', value: '#12345' }
-        ],
-        language: language || 'en'
-      };
-      
+      const analysis = await analyzeMessage(text, language);
       res.json(analysis);
     } catch (error) {
       console.error("Error analyzing message:", error);
@@ -278,28 +268,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post('/api/ai/suggest-replies', isAuthenticated, async (req, res) => {
     try {
-      const { threadId, language } = req.body;
-      
-      // Mock AI suggestions
-      const suggestions = [
-        {
-          type: 'quick',
-          text: 'Thank you for your inquiry. Let me check that for you.',
-          confidence: 0.9
-        },
-        {
-          type: 'empathetic',
-          text: 'I understand your concern and I\'m here to help you resolve this.',
-          confidence: 0.85
-        },
-        {
-          type: 'informative',
-          text: 'Based on your order details, here\'s the current status and what happens next.',
-          confidence: 0.8
-        }
-      ];
-      
-      res.json(suggestions);
+      const { messageText, context } = req.body;
+      const suggestions = await generateReplyForIndianSMB(messageText, context);
+      const formattedSuggestions = suggestions.map((text, index) => ({
+        type: index === 0 ? 'quick' : index === 1 ? 'empathetic' : 'informative',
+        text,
+        confidence: 0.9 - (index * 0.05)
+      }));
+      res.json(formattedSuggestions);
     } catch (error) {
       console.error("Error generating suggestions:", error);
       res.status(500).json({ message: "Failed to generate suggestions" });
@@ -326,6 +302,151 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error summarizing thread:", error);
       res.status(500).json({ message: "Failed to summarize thread" });
+    }
+  });
+
+  // WhatsApp Business API Webhooks (must be accessible without authentication)
+  const VERIFY_TOKEN = process.env.WHATSAPP_VERIFY_TOKEN || 'default-verify-token';
+
+  // WhatsApp webhook verification (GET)
+  app.get('/api/webhooks/whatsapp', (req, res) => {
+    const mode = req.query['hub.mode'];
+    const token = req.query['hub.verify_token'];
+    const challenge = req.query['hub.challenge'];
+    
+    console.log('WhatsApp webhook verification:', { mode, token, challenge });
+    
+    if (mode === 'subscribe' && token === VERIFY_TOKEN) {
+      console.log('WhatsApp webhook verified successfully');
+      res.status(200).send(challenge);
+    } else {
+      console.log('WhatsApp webhook verification failed');
+      res.sendStatus(403);
+    }
+  });
+
+  // WhatsApp webhook events (POST)
+  app.post('/api/webhooks/whatsapp', async (req, res) => {
+    try {
+      const body = req.body;
+      console.log('WhatsApp webhook received:', JSON.stringify(body, null, 2));
+      
+      if (body.object === 'whatsapp_business_account') {
+        const entry = body.entry?.[0];
+        const changes = entry?.changes?.[0];
+        const value = changes?.value;
+        
+        if (value?.messages) {
+          for (const message of value.messages) {
+            try {
+              const phoneNumberId = value.metadata.phone_number_id;
+              const fromNumber = message.from;
+              const messageText = message.text?.body || '';
+              const messageId = message.id;
+              const timestamp = new Date(parseInt(message.timestamp) * 1000);
+
+              // Find or create customer
+              let customer = await storage.getCustomerByPhone(fromNumber);
+              if (!customer) {
+                const contactInfo = value.contacts?.[0];
+                customer = await storage.createCustomer({
+                  name: contactInfo?.profile?.name || `WhatsApp User ${fromNumber}`,
+                  phone: fromNumber,
+                  locale: 'en'
+                });
+              }
+
+              // Find or create thread
+              let thread = await storage.getThreadByCustomerAndChannel(customer.id, 'whatsapp');
+              if (!thread) {
+                thread = await storage.createThread({
+                  customerId: customer.id,
+                  channel: 'whatsapp',
+                  subject: 'WhatsApp conversation',
+                  status: 'open',
+                  priority: 'p2'
+                });
+              }
+
+              // Create message
+              const newMessage = await storage.createMessage({
+                threadId: thread.id,
+                channel: 'whatsapp',
+                from: 'customer',
+                customerId: customer.id,
+                text: messageText,
+                metadata: {
+                  whatsappId: messageId,
+                  phoneNumberId: phoneNumberId,
+                  timestamp: message.timestamp
+                },
+                language: 'en'
+              });
+
+              // AI analysis
+              if (messageText) {
+                try {
+                  const analysis = await analyzeMessage(messageText);
+                  await storage.createAITriage({
+                    threadId: thread.id,
+                    intent: analysis.intent as any,
+                    sentiment: analysis.sentiment as any,
+                    priorityScore: analysis.priorityScore,
+                    autoTags: analysis.autoTags,
+                    keyEntities: analysis.keyEntities
+                  });
+
+                  // Update thread with AI tags and priority
+                  await storage.updateThread(thread.id, {
+                    tags: [...(thread.tags || []), ...analysis.autoTags],
+                    priority: analysis.priorityScore > 80 ? 'p0' : analysis.priorityScore > 60 ? 'p1' : 'p2'
+                  });
+                } catch (aiError) {
+                  console.error('AI analysis failed:', aiError);
+                }
+              }
+
+              console.log('WhatsApp message processed:', {
+                messageId,
+                customerId: customer.id,
+                threadId: thread.id,
+                text: messageText
+              });
+            } catch (messageError) {
+              console.error('Error processing WhatsApp message:', messageError);
+            }
+          }
+        }
+      }
+      
+      res.sendStatus(200);
+    } catch (error) {
+      console.error('WhatsApp webhook error:', error);
+      res.sendStatus(500);
+    }
+  });
+
+  // WhatsApp configuration routes
+  app.get('/api/whatsapp/config', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const config = await storage.getWhatsAppConfig(userId);
+      res.json(config);
+    } catch (error) {
+      console.error('Error fetching WhatsApp config:', error);
+      res.status(500).json({ message: 'Failed to fetch WhatsApp configuration' });
+    }
+  });
+
+  app.post('/api/whatsapp/config', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const configData = insertWhatsappConfigSchema.parse({ ...req.body, userId });
+      const config = await storage.createWhatsAppConfig(configData);
+      res.status(201).json(config);
+    } catch (error) {
+      console.error('Error creating WhatsApp config:', error);
+      res.status(400).json({ message: 'Invalid WhatsApp configuration data' });
     }
   });
 
