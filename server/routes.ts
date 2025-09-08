@@ -309,18 +309,43 @@ export async function registerRoutes(app: Express): Promise<Server> {
   const VERIFY_TOKEN = process.env.WHATSAPP_VERIFY_TOKEN || 'default-verify-token';
 
   // WhatsApp webhook verification (GET)
-  app.get('/api/webhooks/whatsapp', (req, res) => {
+  app.get('/api/webhooks/whatsapp', async (req, res) => {
     const mode = req.query['hub.mode'];
     const token = req.query['hub.verify_token'];
     const challenge = req.query['hub.challenge'];
     
     console.log('WhatsApp webhook verification:', { mode, token, challenge });
     
-    if (mode === 'subscribe' && token === VERIFY_TOKEN) {
-      console.log('WhatsApp webhook verified successfully');
-      res.status(200).send(challenge);
+    if (mode === 'subscribe') {
+      try {
+        // Check if token matches any active WhatsApp configuration
+        const configs = await db.select()
+          .from(whatsappConfigs)
+          .where(eq(whatsappConfigs.isActive, true));
+        
+        const matchingConfig = configs.find(config => config.verifyToken === token);
+        
+        if (matchingConfig) {
+          console.log('WhatsApp webhook verified successfully for user:', matchingConfig.userId);
+          res.status(200).send(challenge);
+          return;
+        }
+        
+        // Fallback to environment variable for legacy support
+        if (token === VERIFY_TOKEN) {
+          console.log('WhatsApp webhook verified with fallback token');
+          res.status(200).send(challenge);
+          return;
+        }
+        
+        console.log('WhatsApp webhook verification failed - no matching token found');
+        res.sendStatus(403);
+      } catch (error) {
+        console.error('Error during webhook verification:', error);
+        res.sendStatus(500);
+      }
     } else {
-      console.log('WhatsApp webhook verification failed');
+      console.log('WhatsApp webhook verification failed - invalid mode');
       res.sendStatus(403);
     }
   });
