@@ -16,6 +16,7 @@ import {
 import { analyzeMessage, generateReplyForIndianSMB } from "./gemini";
 import { db } from "./db";
 import { eq } from "drizzle-orm";
+import { WhatsAppSender } from "./whatsapp-sender";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Auth middleware
@@ -138,6 +139,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const messageData = insertMessageSchema.parse(req.body);
       const message = await storage.createMessage(messageData);
+      
+      // If this is a business message to a WhatsApp thread, send it via WhatsApp API
+      if (messageData.from === 'business' && messageData.channel === 'whatsapp' && messageData.customerId) {
+        console.log('Sending business reply via WhatsApp API...');
+        const whatsappResult = await WhatsAppSender.sendMessageToCustomer(
+          messageData.customerId,
+          messageData.text || ''
+        );
+        
+        if (whatsappResult) {
+          console.log('WhatsApp message sent successfully to customer');
+        } else {
+          console.log('Failed to send WhatsApp message, but message saved to CRM');
+        }
+      }
+      
       res.status(201).json(message);
     } catch (error) {
       console.error("Error creating message:", error);
