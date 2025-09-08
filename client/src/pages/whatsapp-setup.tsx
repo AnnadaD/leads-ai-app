@@ -41,10 +41,8 @@ export default function WhatsAppSetup() {
 
   const saveMutation = useMutation({
     mutationFn: async (data: typeof formData) => {
-      return await apiRequest('/api/whatsapp/config', {
-        method: 'POST',
-        body: JSON.stringify(data)
-      });
+      const response = await apiRequest('POST', '/api/whatsapp/config', data);
+      return await response.json();
     },
     onSuccess: () => {
       toast({
