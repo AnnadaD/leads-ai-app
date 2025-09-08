@@ -364,11 +364,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const body = req.body;
       console.log('WhatsApp webhook received:', JSON.stringify(body, null, 2));
+      console.log('Body object type:', body.object);
+      console.log('Entry exists:', !!body.entry);
       
       if (body.object === 'whatsapp_business_account') {
         const entry = body.entry?.[0];
         const changes = entry?.changes?.[0];
         const value = changes?.value;
+        
+        console.log('Value object:', value);
+        console.log('Messages found:', !!value?.messages, 'Count:', value?.messages?.length || 0);
         
         if (value?.messages) {
           for (const message of value.messages) {

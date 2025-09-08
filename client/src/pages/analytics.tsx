@@ -42,7 +42,7 @@ export default function Analytics() {
     averageResponseTime: number;
     slaCompliance: number;
     sentimentDistribution: { positive: number; neutral: number; negative: number };
-    channelDistribution: { whatsapp: number; instagram: number; sms: number; email: number };
+    channelDistribution: { whatsapp: number; email: number };
     languageDistribution: { en: number; hi: number; hinglish: number };
   }>({
     queryKey: ["/api/analytics"],
@@ -74,9 +74,7 @@ export default function Analytics() {
   // Mock data for charts
   const channelData = analytics ? [
     { name: 'WhatsApp', value: analytics.channelDistribution.whatsapp, color: COLORS[0] },
-    { name: 'Instagram', value: analytics.channelDistribution.instagram, color: COLORS[1] },
-    { name: 'SMS', value: analytics.channelDistribution.sms, color: COLORS[2] },
-    { name: 'Email', value: analytics.channelDistribution.email, color: COLORS[3] },
+    { name: 'Email', value: analytics.channelDistribution.email, color: COLORS[1] },
   ] : [];
 
   const sentimentData = analytics ? [
