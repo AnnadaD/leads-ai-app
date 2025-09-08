@@ -12,6 +12,7 @@ import Catalog from "@/pages/catalog";
 import Analytics from "@/pages/analytics";
 import Campaigns from "@/pages/campaigns";
 import Settings from "@/pages/settings";
+import WhatsAppSetup from "@/pages/whatsapp-setup";
 
 function Router() {
   const { isAuthenticated, isLoading } = useAuth();
@@ -29,6 +30,7 @@ function Router() {
           <Route path="/analytics" component={Analytics} />
           <Route path="/campaigns" component={Campaigns} />
           <Route path="/settings" component={Settings} />
+          <Route path="/whatsapp-setup" component={WhatsAppSetup} />
         </>
       )}
       <Route component={NotFound} />
