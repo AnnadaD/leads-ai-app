@@ -1,0 +1,192 @@
+import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { Input } from '@/components/ui/input';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Search, X } from 'lucide-react';
+import { useAuth } from '@/hooks/useAuth';
+import ConversationRow from './ConversationRow';
+import { Skeleton } from '@/components/ui/skeleton';
+
+interface PanelBProps {
+  width: number;
+  selectedThreadId?: string | null;
+  onThreadSelect?: (threadId: string) => void;
+}
+
+export default function PanelB({ width, selectedThreadId, onThreadSelect }: PanelBProps) {
+  const { isAuthenticated } = useAuth();
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedTags, setSelectedTags] = useState<string[]>([]);
+
+  const { data: threads, isLoading } = useQuery<any[]>({
+    queryKey: ['/api/threads'],
+    enabled: isAuthenticated,
+  });
+
+  const handleTagFilter = (tagName: string) => {
+    if (selectedTags.includes(tagName)) {
+      setSelectedTags(selectedTags.filter(tag => tag !== tagName));
+    } else {
+      setSelectedTags([...selectedTags, tagName]);
+    }
+  };
+
+  const clearTagFilter = (tagName: string) => {
+    setSelectedTags(selectedTags.filter(tag => tag !== tagName));
+  };
+
+  const clearAllFilters = () => {
+    setSelectedTags([]);
+    setSearchQuery('');
+  };
+
+  if (isLoading) {
+    return (
+      <div className="bg-white border-r border-zinc-200 flex flex-col" style={{ width: `${width}px` }}>
+        <div className="p-4 border-b border-zinc-100">
+          <Skeleton className="h-9 w-full mb-2" />
+        </div>
+        <div className="p-2 space-y-2">
+          {Array.from({ length: 5 }).map((_, i) => (
+            <div key={i} className="flex items-start gap-3 px-3 py-2">
+              <Skeleton className="h-8 w-8 rounded-full" />
+              <div className="flex-1 space-y-1">
+                <Skeleton className="h-4 w-24" />
+                <Skeleton className="h-3 w-32" />
+                <div className="flex gap-1">
+                  <Skeleton className="h-4 w-12 rounded-full" />
+                  <Skeleton className="h-4 w-16 rounded-full" />
+                </div>
+              </div>
+              <Skeleton className="h-3 w-8" />
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  if (!threads || threads.length === 0) {
+    return (
+      <div className="bg-white border-r border-zinc-200 flex flex-col" style={{ width: `${width}px` }}>
+        <div className="p-4 border-b border-zinc-100">
+          <h2 className="text-lg font-semibold text-zinc-900 mb-3">Conversations</h2>
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-zinc-400" />
+            <Input
+              placeholder="Search conversations..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="pl-9 h-9"
+              data-testid="input-search-conversations"
+            />
+          </div>
+        </div>
+        <div className="flex-1 flex items-center justify-center">
+          <div className="text-center px-4">
+            <div className="text-zinc-400 text-sm mb-2">No conversations yet</div>
+            <div className="text-zinc-500 text-xs">
+              Connect a channel to start receiving messages
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // Filter threads based on search and tags
+  const filteredThreads = threads.filter(thread => {
+    const matchesSearch = !searchQuery || 
+      thread.subject?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      thread.customer?.name?.toLowerCase().includes(searchQuery.toLowerCase());
+
+    // Mock tag filtering - in real app, threads would have actual tags
+    const threadTags = []; // This would come from the API
+    if (thread.channel === 'whatsapp') threadTags.push('Hinglish');
+    if (thread.priority === 'p0' || thread.priority === 'p1') threadTags.push('Complaint');
+    else threadTags.push('Order');
+    if (thread.subject?.toLowerCase().includes('payment') || thread.subject?.toLowerCase().includes('order')) {
+      threadTags.push('Payment');
+    }
+
+    const matchesTags = selectedTags.length === 0 || 
+      selectedTags.some(tag => threadTags.includes(tag));
+
+    return matchesSearch && matchesTags;
+  });
+
+  return (
+    <div className="bg-white border-r border-zinc-200 flex flex-col" style={{ width: `${width}px` }}>
+      {/* Header */}
+      <div className="p-4 border-b border-zinc-100">
+        <div className="flex items-center justify-between mb-3">
+          <h2 className="text-lg font-semibold text-zinc-900">Conversations</h2>
+          <Badge variant="secondary" className="text-xs">
+            {filteredThreads.length}
+          </Badge>
+        </div>
+        
+        {/* Search */}
+        <div className="relative mb-3">
+          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-zinc-400" />
+          <Input
+            placeholder="Search conversations..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="pl-9 h-9"
+            data-testid="input-search-conversations"
+          />
+        </div>
+
+        {/* Active Filters */}
+        {(selectedTags.length > 0 || searchQuery) && (
+          <div className="flex items-center gap-2 flex-wrap">
+            {selectedTags.map((tag) => (
+              <Badge
+                key={tag}
+                variant="secondary"
+                className="text-xs flex items-center gap-1"
+              >
+                {tag}
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-3 w-3 p-0 hover:bg-transparent"
+                  onClick={() => clearTagFilter(tag)}
+                >
+                  <X className="h-2 w-2" />
+                </Button>
+              </Badge>
+            ))}
+            {(selectedTags.length > 0 || searchQuery) && (
+              <Button
+                variant="ghost"
+                size="sm"
+                className="h-6 text-xs text-zinc-500"
+                onClick={clearAllFilters}
+              >
+                Clear all
+              </Button>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* Conversation List */}
+      <div className="flex-1 overflow-y-auto p-2">
+        <div className="space-y-1">
+          {filteredThreads.map((thread) => (
+            <ConversationRow 
+              key={thread.id} 
+              thread={thread} 
+              isSelected={selectedThreadId === thread.id}
+              onClick={() => onThreadSelect?.(thread.id)}
+              onTagClick={handleTagFilter}
+            />
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}

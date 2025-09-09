@@ -1,0 +1,180 @@
+🚀 Replit Agent Prompt — CRM360 Adaptive 3-Column Refactor
+
+Goal: Refactor CRM360 UI into a modern 3-column adaptive layout with collapsible/moveable panels, inline tags in the conversation list, integrated AI suggestions, and a clean visual system inspired by Cohesive-style CRMs (without copying).
+
+🔑 Requirements
+1. Overall Layout
+
+Use CSS Grid with 3 panels:
+
+Panel A (Categories / Analysis / Queues / Filters / Insights)
+
+Panel B (Conversation List)
+
+Panel C (Chat Workspace)
+
+| Panel A | Panel B | Panel C |
+
+
+Resizable Panels with drag handles:
+
+Panel A width: min 240px, default 300px, max 380px
+
+Panel B width: min 280px, default 360px, max 520px
+
+Panel C fills remaining space
+
+Persist panel widths + collapse states in localStorage
+
+2. Panel A (Categories / Queues / Filters / Insights)
+
+Accordion sections:
+
+Queues (All, Unassigned, High Priority, SLA Risk, Hinglish)
+
+Filters (Channel, Priority, Language, Status) – collapsed by default
+
+AI Insights (Spike Alerts, SLA Risk, Sentiment Trend) – collapsed by default
+
+Collapsible to 64px icon rail with tooltips on hover
+
+Auto-collapse Panel A when a conversation is opened → Panels B + C expand
+
+Toggle icon in header to expand/restore Panel A
+
+3. Panel B (Conversation List)
+
+Search bar at top
+
+Conversation rows show:
+
+Avatar / Channel icon
+
+Customer name (bold)
+
+Last message snippet (muted, 1 line clamp)
+
+Timestamp (right-aligned)
+
+Unread badge (small circle)
+
+Tags inline (pills): max 3 visible, overflow as +N
+
+Row hover = light background; selected = primary highlight
+
+Click on tag pill → filters conversation list by that tag
+
+4. Panel C (Chat Workspace)
+
+ChatHeader: Customer name, channel, SLA chip, Priority chip, kebab menu
+
+ConversationThread:
+
+Wide, readable message bubbles (max ~640px width)
+
+System events as muted timeline entries
+
+AISuggestions:
+
+Shown as pill buttons under the last message (Quick, Empathetic, Informative)
+
+Clicking inserts into Composer (editable before sending)
+
+Thread Summary Drawer:
+
+Collapsible card below the conversation
+
+Shows key points (order #, status, sentiment, SLA risk)
+
+Buttons: Copy Summary, Mark as Resolved
+
+Composer (sticky footer):
+
+Large textarea (auto-grow up to 5 lines)
+
+Buttons: Templates, UPI Link, Invoice, Send
+
+Shortcuts: Cmd/Ctrl+Enter = send, Shift+Enter = newline
+
+5. Adaptive Behavior
+
+≥1280px: show all 3 columns (A+B+C)
+
+1024–1279px: Panel A collapsed to rail by default; B + C visible
+
+<1024px: single-pane view → A → B → C navigation with back buttons
+
+6. Visual System
+
+Minimal palette:
+
+Primary: blue-600 (buttons/links), hover blue-700
+
+Success: emerald-600
+
+Warning: amber-600
+
+Danger: red-600 (only SLA breach / errors)
+
+Neutrals: zinc-50/100/200/400/600/900
+
+Whitespace > borders → rely on padding, alignment, shadows
+
+Components: shadcn/ui (Cards, Badge, Button, Drawer, Tooltip, Popover, Accordion)
+
+7. Accessibility & Persistence
+
+Keyboard shortcuts:
+
+Collapse Panel A: Cmd/Ctrl + \
+
+Navigate between panels: Tab + Shift+Tab
+
+Aria labels for icons, focus states visible
+
+Persist: panel widths, collapse state, selected filters
+
+8. Acceptance Criteria
+
+3-column layout loads by default
+
+Selecting a conversation collapses Panel A → B + C shift left
+
+Drag handles resize panels smoothly; persists after refresh
+
+Tags visible in conversation list; max 3 + overflow indicator
+
+Clicking a tag filters the conversation list
+
+AI suggestion pills render under last message; insert into Composer on click
+
+Thread summary drawer appears below chat and can collapse
+
+Color palette is consistent (no random colors)
+
+Mobile shows one pane at a time with back navigation
+
+All states (collapse/width/filters) persist across sessions
+
+9. Sample Data Fixtures
+const SAMPLE_TAGS = [
+  { id: "t1", name: "Order" },
+  { id: "t2", name: "Payment", color: "amber" },
+  { id: "t3", name: "Complaint", color: "red" },
+  { id: "t4", name: "Hinglish", color: "violet" }
+];
+
+const SAMPLE_CONVERSATION = {
+  id: "c123",
+  customerName: "Pratyaksh",
+  snippet: "Annada where is my order",
+  channel: "whatsapp",
+  priority: "P2",
+  slaStatus: "risk",
+  unreadCount: 2,
+  updatedAt: new Date().toISOString(),
+  tags: [SAMPLE_TAGS[0], SAMPLE_TAGS[1], SAMPLE_TAGS[3]]
+};
+
+
+✅ Deliverable: A refactored CRM360 UI with 3 adaptive panels, collapsible categories, conversation tags in list, resizable widths, and a clean minimal look optimized for agents.

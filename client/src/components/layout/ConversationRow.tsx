@@ -33,9 +33,10 @@ interface ConversationRowProps {
   };
   isSelected?: boolean;
   onClick?: () => void;
+  onTagClick?: (tagName: string) => void;
 }
 
-export default function ConversationRow({ thread, isSelected = false, onClick }: ConversationRowProps) {
+export default function ConversationRow({ thread, isSelected = false, onClick, onTagClick }: ConversationRowProps) {
   const customerName = thread.customer?.name || 'Unknown Customer';
   const snippet = thread.subject || 'No subject';
   const timeAgo = formatDistanceToNow(new Date(thread.lastUpdated), { addSuffix: true });
@@ -117,9 +118,13 @@ export default function ConversationRow({ thread, isSelected = false, onClick }:
               key={tag.id}
               variant="secondary"
               className={cn(
-                "rounded-full px-2 py-0.5 text-[10px] font-medium border-0",
+                "rounded-full px-2 py-0.5 text-[10px] font-medium border-0 cursor-pointer hover:opacity-80 transition-opacity",
                 getTagColorClasses(tag.color)
               )}
+              onClick={(e) => {
+                e.stopPropagation();
+                onTagClick?.(tag.name);
+              }}
             >
               {tag.name}
             </Badge>
