@@ -198,7 +198,10 @@ export default function Inbox() {
   }
 
   return (
-    <AppShell>
+    <AppShell 
+      selectedThreadId={selectedThreadId}
+      onThreadSelect={setSelectedThreadId}
+    >
       {/* Chat Workspace */}
       {selectedThreadId ? (
         <div className="flex flex-col h-full">

@@ -28,9 +28,11 @@ interface SidebarProps {
   width: number;
   onToggle: () => void;
   onResize: (width: number) => void;
+  selectedThreadId?: string | null;
+  onThreadSelect?: (threadId: string) => void;
 }
 
-export default function Sidebar({ collapsed, width, onToggle, onResize }: SidebarProps) {
+export default function Sidebar({ collapsed, width, onToggle, onResize, selectedThreadId, onThreadSelect }: SidebarProps) {
   const [searchQuery, setSearchQuery] = useState('');
   const [filtersExpanded, setFiltersExpanded] = useState(false);
   const [insightsExpanded, setInsightsExpanded] = useState(false);
@@ -124,7 +126,11 @@ export default function Sidebar({ collapsed, width, onToggle, onResize }: Sideba
               12
             </Badge>
           </div>
-          <ConversationList searchQuery={searchQuery} />
+          <ConversationList 
+            searchQuery={searchQuery} 
+            selectedThreadId={selectedThreadId}
+            onThreadSelect={onThreadSelect}
+          />
         </div>
 
         <Separator className="mx-4" />

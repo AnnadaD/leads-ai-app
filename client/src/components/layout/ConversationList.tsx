@@ -5,9 +5,11 @@ import { Skeleton } from '@/components/ui/skeleton';
 
 interface ConversationListProps {
   searchQuery: string;
+  selectedThreadId?: string | null;
+  onThreadSelect?: (threadId: string) => void;
 }
 
-export default function ConversationList({ searchQuery }: ConversationListProps) {
+export default function ConversationList({ searchQuery, selectedThreadId, onThreadSelect }: ConversationListProps) {
   const { isAuthenticated } = useAuth();
   
   const { data: threads, isLoading } = useQuery<any[]>({
@@ -56,7 +58,12 @@ export default function ConversationList({ searchQuery }: ConversationListProps)
   return (
     <div className="space-y-1">
       {filteredThreads.map((thread) => (
-        <ConversationRow key={thread.id} thread={thread} />
+        <ConversationRow 
+          key={thread.id} 
+          thread={thread} 
+          isSelected={selectedThreadId === thread.id}
+          onClick={() => onThreadSelect?.(thread.id)}
+        />
       ))}
     </div>
   );

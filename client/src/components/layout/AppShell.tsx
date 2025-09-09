@@ -5,9 +5,11 @@ import Workspace from './Workspace';
 
 interface AppShellProps {
   children?: React.ReactNode;
+  selectedThreadId?: string | null;
+  onThreadSelect?: (threadId: string) => void;
 }
 
-export default function AppShell({ children }: AppShellProps) {
+export default function AppShell({ children, selectedThreadId, onThreadSelect }: AppShellProps) {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
     const saved = localStorage.getItem('sidebar-collapsed');
     return saved ? JSON.parse(saved) : false;
@@ -37,6 +39,8 @@ export default function AppShell({ children }: AppShellProps) {
         width={sidebarWidth}
         onToggle={toggleSidebar}
         onResize={setSidebarWidth}
+        selectedThreadId={selectedThreadId}
+        onThreadSelect={onThreadSelect}
       />
       <Workspace sidebarCollapsed={sidebarCollapsed}>
         {children}
