@@ -1,0 +1,254 @@
+Goal: Refactor CRM360 from a cramped 3-column layout to a modern 2-column, conversation-first UI inspired by Cohesive-style CRMs. Reduce color noise, improve readability, add a consistent tag system (visible in the conversation list), and integrate AI suggestions & thread summary as part of the conversation flow.
+
+Tech constraints
+
+Stack: React + TypeScript + Vite.
+
+Styling: Tailwind CSS + shadcn/ui components (Cards, Button, Badge, Tabs, Drawer, Sheet, Tooltip, Separator).
+
+State: Zustand (UI state) + React Query (server data).
+
+Routing: React Router.
+
+Icons: lucide-react.
+
+i18n: simple JSON strings (English/Hindi).
+
+Accessibility: keyboard navigable; proper aria labels; focus states.
+
+Layout (2-column)
+<AppShell>
+  <Sidebar />                // Column 1 (collapsible)
+  <Workspace>                // Column 2
+    <ChatHeader />
+    <ConversationThread />
+    <AISuggestions />
+    <ThreadSummaryDrawer />  // collapsible drawer below chat
+    <Composer />
+  </Workspace>
+</AppShell>
+
+Sidebar (Column 1)
+
+Sections (accordion style) in this order:
+
+Conversations (search, list with tags)
+
+Queues (All, Unassigned, High Priority, SLA Risk, Hinglish…)
+
+Filters (Channel, Priority, Language, Status) — collapsed by default
+
+AI Insights (Spike Alert, SLA Risk, Sentiment Trend) — collapsed by default
+
+Whole Sidebar collapses to an icons-only rail (like Slack). Persist collapsed/expanded in localStorage.
+
+Drag-resize min-max width: min 260px → default 320px → max 420px.
+
+Conversations list row (critical):
+
+Avatar/Channel icon
+
+Customer name (bold) + last message snippet (muted)
+
+Tags (pills) inline (e.g., Order, Payment, Spam?, Hinglish)
+
+Timestamp right-aligned
+
+Unread badge (subtle)
+
+Row hover = light background; selected = primary tint
+
+Workspace (Column 2)
+
+ChatHeader (sticky):
+
+Customer name (big/bold), phone/email, channel chip, Priority chip, SLA chip, kebab menu.
+
+ConversationThread:
+
+Wide readable message bubbles with generous spacing and timestamps.
+
+Attachments show as small cards with filename + action.
+
+System events (assignment, resolution) are muted timeline items.
+
+AISuggestions:
+
+Pill buttons (Quick, Empathetic, Informative) beneath the last message.
+
+Clicking a pill inserts text into Composer (editable before send).
+
+ThreadSummaryDrawer:
+
+Collapsible card below the thread (not a side panel).
+
+Shows key points (Issue, Status, Order #, Current state, Sentiment).
+
+Button to Copy summary and Mark as resolved.
+
+Composer (sticky footer):
+
+Large textarea (auto-grow up to 5 lines) + buttons: Templates, UPI Link, Invoice, Send.
+
+Shortcut: Cmd/Ctrl + Enter to send, Enter new line when Shift pressed.
+
+Visual system
+
+Color palette (Tailwind tokens):
+
+Primary: blue-600 (buttons/links), hover blue-700
+
+Success: emerald-600
+
+Warning/SLA: amber-600
+
+Danger/Errors: red-600 (reserve for errors or SLA breach only)
+
+Neutrals: zinc-50/100/200/400/600/900
+
+Use one accent (primary) and rely on typography + spacing for hierarchy.
+
+Cards use soft shadows (shadow-sm) + rounded (rounded-2xl) + generous padding.
+
+Tags (must-have)
+
+Requirement: Tags are visible inside each conversation row in the conversation list and at the top of the chat header.
+
+Tag data model (frontend)
+
+type Tag = {
+  id: string;
+  name: string;           // e.g., "Order", "Payment", "Complaint", "Hinglish"
+  color?: "gray"|"blue"|"green"|"amber"|"red"|"violet"; // default gray
+};
+
+type ConversationListItem = {
+  id: string;
+  customerName: string;
+  snippet: string;
+  channel: "whatsapp" | "instagram" | "sms" | "email";
+  priority: "P0" | "P1" | "P2" | "P3";
+  slaStatus?: "breach" | "risk" | "normal";
+  unreadCount?: number;
+  updatedAt: string;      // ISO
+  tags: Tag[];
+};
+
+
+Rendering rules
+
+Max 3 tags shown in list; overflow as +N.
+
+Tag = shadcn Badge with subtle background (e.g., bg-zinc-100 text-zinc-700), no harsh colors unless red for fraud/abuse.
+
+Click tag → filters conversation list by that tag.
+
+Add/Remove tags from ChatHeader via TagPicker (Combobox with multi-select; create-new allowed with validation).
+
+Filters & Queues
+
+Convert current dropdowns into chip filters with multi-select popovers (shadcn Popover + Command).
+
+Queues use consistent icons + optional counts:
+
+All (inbox), Unassigned (user-round), High Priority (flag), SLA Risk (alarm-clock), Hinglish (languages).
+
+AI & actions
+
+AI Suggested Replies styled as pill buttons under the last message, not a cramped right panel.
+
+Next Best Action: single primary button (e.g., “Mark as resolved”) within the Thread Summary drawer.
+
+Refresh AI turns into a small secondary button near the drawer title.
+
+Internationalization
+
+Prepare labels for English/Hindi via a simple t('key') hook + JSON bundles.
+
+Composer hint: “Type your message… (supports Hindi, English, Hinglish)”.
+
+Accessibility & keyboard
+
+Sidebar toggle: `Cmd/Ctrl + ``
+
+Focus ring visible; tab order logical.
+
+Tooltips on all icon-only buttons.
+
+Empty/edge states
+
+Conversations empty → friendly placeholder + “Connect a channel”.
+
+No tags → show “Add tags” ghost text in TagPicker.
+
+Slow network → skeletons for list and thread.
+
+Acceptance criteria (QA checklist)
+
+2-column layout with collapsible + resizable Sidebar.
+
+Conversation list shows tags (pills), truncated to 3 with +N.
+
+Chat area substantially wider than before; clear bubbles & timestamps.
+
+AI suggestions appear as pill buttons under the last message and insert into Composer on click.
+
+Thread summary appears as a drawer below chat, collapsible.
+
+Color usage limited to palette; no random colors. Red only for errors/SLA breach.
+
+Filters & Insights are collapsed by default; expand on click.
+
+Keyboard shortcuts work; aria labels present; focus states visible.
+
+State (sidebar collapsed/expanded, selected filters) persists across refresh.
+
+Mobile/tablet responsive: sidebar becomes a slide-in drawer; chat still prioritized.
+
+Components to implement/update
+
+AppShell, Sidebar, SidebarToggle, ConversationList, ConversationRow, TagBadge, TagPicker,
+ChatHeader, ConversationThread, MessageBubble, SystemEventItem,
+AISuggestions, ThreadSummaryDrawer, Composer, Queues, Filters, AIInsights.
+
+Styling notes (Tailwind snippets)
+
+Row: flex items-start gap-3 px-3 py-2 rounded-xl hover:bg-zinc-50
+
+Name: text-sm font-semibold text-zinc-900
+
+Snippet: line-clamp-1 text-xs text-zinc-500
+
+Tag badge: rounded-full px-2 py-0.5 text-[10px] font-medium
+
+Header: sticky top-0 z-10 bg-white/80 backdrop-blur supports-[backdrop-filter]:bg-white/60
+
+Sample fixtures (for dev)
+const SAMPLE_TAGS: Tag[] = [
+  { id: "t1", name: "Order" },
+  { id: "t2", name: "Payment", color: "amber" },
+  { id: "t3", name: "Complaint", color: "red" },
+  { id: "t4", name: "Hinglish", color: "violet" }
+];
+
+const SAMPLE_CONV: ConversationListItem = {
+  id: "c123",
+  customerName: "Pratyaksh",
+  snippet: "Annada where is my order",
+  channel: "whatsapp",
+  priority: "P2",
+  slaStatus: "risk",
+  unreadCount: 2,
+  updatedAt: new Date().toISOString(),
+  tags: [SAMPLE_TAGS[0], SAMPLE_TAGS[1], SAMPLE_TAGS[3]]
+};
+
+Nice-to-have (if time permits)
+
+Dark mode via class="dark" toggle.
+
+Saved views: remember filter/tag combinations as presets.
+
+Quick tag rules: auto-apply “Hinglish” if language detection says hi-en.
+
+Deliverables: a PR that replaces the current 3-column UI with the above, includes Storybook stories for ConversationRow with tag overflow, and a small README showing how to add new tags and queues.
