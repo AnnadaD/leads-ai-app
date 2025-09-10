@@ -190,7 +190,25 @@ export class DatabaseStorage implements IStorage {
       query = query.offset(filters.offset);
     }
     
-    return await query;
+    const threadsData = await query;
+    
+    // Fetch customer data for each thread
+    const threadsWithCustomers = await Promise.all(
+      threadsData.map(async (thread) => {
+        const customer = await this.getCustomer(thread.customerId);
+        return {
+          ...thread,
+          customer: customer ? {
+            id: customer.id,
+            name: customer.name,
+            phone: customer.phone,
+            email: customer.email,
+          } : null
+        };
+      })
+    );
+    
+    return threadsWithCustomers;
   }
 
   async getThread(id: string): Promise<Thread | undefined> {

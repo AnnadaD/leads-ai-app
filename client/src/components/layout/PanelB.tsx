@@ -103,7 +103,7 @@ export default function PanelB({ width, selectedThreadId, onThreadSelect, active
       thread.customer?.name?.toLowerCase().includes(searchQuery.toLowerCase());
 
     // Mock tag filtering - in real app, threads would have actual tags
-    const threadTags = []; // This would come from the API
+    const threadTags: string[] = []; // This would come from the API
     if (thread.channel === 'whatsapp') threadTags.push('Hinglish');
     if (thread.priority === 'p0' || thread.priority === 'p1') threadTags.push('Complaint');
     else threadTags.push('Order');
