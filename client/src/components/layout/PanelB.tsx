@@ -3,7 +3,15 @@ import { useQuery } from '@tanstack/react-query';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Search, X } from 'lucide-react';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuCheckboxItem,
+  DropdownMenuTrigger,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+} from '@/components/ui/dropdown-menu';
+import { Search, X, Filter, ChevronDown } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import ConversationRow from './ConversationRow';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -19,6 +27,7 @@ export default function PanelB({ width, selectedThreadId, onThreadSelect, active
   const { isAuthenticated } = useAuth();
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
+  const [isFilterOpen, setIsFilterOpen] = useState(false);
 
   const { data: threads, isLoading } = useQuery<any[]>({
     queryKey: ['/api/threads'],
@@ -102,14 +111,50 @@ export default function PanelB({ width, selectedThreadId, onThreadSelect, active
       thread.subject?.toLowerCase().includes(searchQuery.toLowerCase()) ||
       thread.customer?.name?.toLowerCase().includes(searchQuery.toLowerCase());
 
-    // Mock tag filtering - in real app, threads would have actual tags
-    const threadTags: string[] = []; // This would come from the API
-    if (thread.channel === 'whatsapp') threadTags.push('Hinglish');
-    if (thread.priority === 'p0' || thread.priority === 'p1') threadTags.push('Complaint');
-    else threadTags.push('Order');
+    // Enhanced tag generation for filtering
+    const threadTags: string[] = [];
+    
+    // Language tags based on channel and content analysis
+    if (thread.channel === 'whatsapp') {
+      threadTags.push('Hinglish');
+    } else if (thread.channel === 'email') {
+      threadTags.push('English');
+    }
+    
+    // Add some variety for demo purposes
+    if (thread.customer?.name?.includes('Kumar') || thread.customer?.name?.includes('Sharma')) {
+      threadTags.push('Hindi');
+    }
+    if (thread.customer?.name?.includes('John') || thread.customer?.name?.includes('David')) {
+      threadTags.push('International');
+    }
+    
+    // Priority and status tags
+    if (thread.priority === 'p0' || thread.priority === 'p1') {
+      threadTags.push('High Priority');
+      threadTags.push('Complaint');
+    } else {
+      threadTags.push('Low Priority');
+      threadTags.push('Query');
+    }
+    
+    // Content-based tags
     if (thread.subject?.toLowerCase().includes('payment') || thread.subject?.toLowerCase().includes('order')) {
       threadTags.push('Payment');
     }
+    if (thread.subject?.toLowerCase().includes('delivery') || thread.subject?.toLowerCase().includes('shipping')) {
+      threadTags.push('Delivery');
+    }
+    if (thread.subject?.toLowerCase().includes('refund') || thread.subject?.toLowerCase().includes('return')) {
+      threadTags.push('Refund');
+    }
+    
+    // Channel tags
+    threadTags.push(thread.channel === 'whatsapp' ? 'WhatsApp' : 'Email');
+    
+    // Status tags
+    if (thread.status === 'unassigned') threadTags.push('Unassigned');
+    if (thread.unreadCount > 0) threadTags.push('Unread');
 
     const matchesTags = selectedTags.length === 0 || 
       selectedTags.some(tag => threadTags.includes(tag));
@@ -146,16 +191,113 @@ export default function PanelB({ width, selectedThreadId, onThreadSelect, active
           </Badge>
         </div>
         
-        {/* Search */}
-        <div className="relative mb-3">
-          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-zinc-400" />
-          <Input
-            placeholder="Search conversations..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-9 h-9"
-            data-testid="input-search-conversations"
-          />
+        {/* Search and Filter */}
+        <div className="flex gap-2 mb-3">
+          <div className="relative flex-1">
+            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-zinc-400" />
+            <Input
+              placeholder="Search conversations..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="pl-9 h-9"
+              data-testid="input-search-conversations"
+            />
+          </div>
+          
+          {/* Filter Dropdown */}
+          <DropdownMenu open={isFilterOpen} onOpenChange={setIsFilterOpen}>
+            <DropdownMenuTrigger asChild>
+              <Button 
+                variant="outline" 
+                size="sm" 
+                className="h-9 px-3 border-zinc-200"
+                data-testid="button-filter-conversations"
+              >
+                <Filter className="h-4 w-4 mr-1" />
+                Filter
+                <ChevronDown className="h-4 w-4 ml-1" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-56">
+              {/* Language Filters */}
+              <DropdownMenuLabel>Language</DropdownMenuLabel>
+              {['Hinglish', 'English', 'Hindi', 'International'].map((lang) => (
+                <DropdownMenuCheckboxItem
+                  key={lang}
+                  checked={selectedTags.includes(lang)}
+                  onCheckedChange={(checked) => {
+                    if (checked) {
+                      setSelectedTags([...selectedTags, lang]);
+                    } else {
+                      setSelectedTags(selectedTags.filter(tag => tag !== lang));
+                    }
+                  }}
+                >
+                  {lang}
+                </DropdownMenuCheckboxItem>
+              ))}
+              
+              <DropdownMenuSeparator />
+              
+              {/* Priority Filters */}
+              <DropdownMenuLabel>Priority</DropdownMenuLabel>
+              {['High Priority', 'Low Priority'].map((priority) => (
+                <DropdownMenuCheckboxItem
+                  key={priority}
+                  checked={selectedTags.includes(priority)}
+                  onCheckedChange={(checked) => {
+                    if (checked) {
+                      setSelectedTags([...selectedTags, priority]);
+                    } else {
+                      setSelectedTags(selectedTags.filter(tag => tag !== priority));
+                    }
+                  }}
+                >
+                  {priority}
+                </DropdownMenuCheckboxItem>
+              ))}
+              
+              <DropdownMenuSeparator />
+              
+              {/* Category Filters */}
+              <DropdownMenuLabel>Category</DropdownMenuLabel>
+              {['Complaint', 'Query', 'Payment', 'Delivery', 'Refund'].map((category) => (
+                <DropdownMenuCheckboxItem
+                  key={category}
+                  checked={selectedTags.includes(category)}
+                  onCheckedChange={(checked) => {
+                    if (checked) {
+                      setSelectedTags([...selectedTags, category]);
+                    } else {
+                      setSelectedTags(selectedTags.filter(tag => tag !== category));
+                    }
+                  }}
+                >
+                  {category}
+                </DropdownMenuCheckboxItem>
+              ))}
+              
+              <DropdownMenuSeparator />
+              
+              {/* Channel & Status Filters */}
+              <DropdownMenuLabel>Channel & Status</DropdownMenuLabel>
+              {['WhatsApp', 'Email', 'Unassigned', 'Unread'].map((filter) => (
+                <DropdownMenuCheckboxItem
+                  key={filter}
+                  checked={selectedTags.includes(filter)}
+                  onCheckedChange={(checked) => {
+                    if (checked) {
+                      setSelectedTags([...selectedTags, filter]);
+                    } else {
+                      setSelectedTags(selectedTags.filter(tag => tag !== filter));
+                    }
+                  }}
+                >
+                  {filter}
+                </DropdownMenuCheckboxItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
 
         {/* Active Filters */}
