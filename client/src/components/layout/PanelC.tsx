@@ -205,7 +205,7 @@ export default function PanelC({ selectedThreadId }: PanelCProps) {
   return (
     <div className="bg-zinc-50 flex flex-col h-full">
       {/* Chat Header */}
-      <div className="bg-white border-b border-zinc-200 px-6 py-4">
+      <div className="bg-white border-b border-zinc-200 px-4 py-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
             <ChannelIcon channel={selectedThread?.channel || 'whatsapp'} />
@@ -244,13 +244,13 @@ export default function PanelC({ selectedThreadId }: PanelCProps) {
       </div>
 
       {/* Messages Area */}
-      <div className="flex-1 overflow-y-auto p-6">
+      <div className="flex-1 overflow-y-auto p-4">
         {messagesLoading ? (
           <div className="flex items-center justify-center h-64">
             <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
           </div>
         ) : messages && messages.length > 0 ? (
-          <div className="space-y-4 max-w-2xl mx-auto">
+          <div className="space-y-3 max-w-4xl mx-auto">
             {messages.map((message) => (
               <div
                 key={message.id}
@@ -261,7 +261,7 @@ export default function PanelC({ selectedThreadId }: PanelCProps) {
               >
                 <div
                   className={cn(
-                    "max-w-[480px] rounded-2xl px-4 py-3 shadow-sm",
+                    "max-w-[65%] rounded-2xl px-4 py-2.5 shadow-sm",
                     message.from === 'business'
                       ? 'bg-blue-600 text-white rounded-br-md'
                       : 'bg-white border border-zinc-200 text-zinc-900 rounded-bl-md'
@@ -289,8 +289,8 @@ export default function PanelC({ selectedThreadId }: PanelCProps) {
 
       {/* AI Suggestions Pills */}
       {aiSuggestions && aiSuggestions.length > 0 && (
-        <div className="px-6 py-3 bg-white border-t border-zinc-100">
-          <div className="max-w-2xl mx-auto">
+        <div className="px-4 py-2 bg-white border-t border-zinc-100">
+          <div className="max-w-4xl mx-auto">
             <div className="flex items-center gap-2 flex-wrap">
               <span className="text-xs text-zinc-500 font-medium flex items-center gap-1">
                 <Sparkles className="h-3 w-3" />
@@ -368,7 +368,7 @@ export default function PanelC({ selectedThreadId }: PanelCProps) {
 
       {/* Composer (Sticky Footer) */}
       <div className="border-t border-zinc-200 p-4 bg-white">
-        <div className="max-w-2xl mx-auto">
+        <div className="max-w-4xl mx-auto">
           <div className="flex gap-3">
             <div className="flex-1">
               <Textarea
@@ -376,7 +376,7 @@ export default function PanelC({ selectedThreadId }: PanelCProps) {
                 onChange={(e) => setReplyText(e.target.value)}
                 onKeyDown={handleKeyDown}
                 placeholder="Type your message... (supports Hindi, English, Hinglish)"
-                className="min-h-[80px] max-h-[120px] resize-none border-zinc-200 focus:border-blue-600 focus:ring-blue-600"
+                className="min-h-[60px] max-h-[100px] resize-none border-zinc-200 focus:border-blue-600 focus:ring-blue-600"
                 disabled={sendMessageMutation.isPending}
                 data-testid="textarea-message-composer"
               />
@@ -403,7 +403,7 @@ export default function PanelC({ selectedThreadId }: PanelCProps) {
             <Button
               onClick={handleSendReply}
               disabled={!replyText.trim() || sendMessageMutation.isPending}
-              className="h-[80px] px-6"
+              className="h-[60px] px-4"
               data-testid="button-send-message"
             >
               <Send className="h-4 w-4 mr-2" />

@@ -13,12 +13,12 @@ export default function ThreeColumnLayout({ selectedThreadId, onThreadSelect }: 
   // Panel widths and collapse states
   const [panelAWidth, setPanelAWidth] = useState(() => {
     const saved = localStorage.getItem('panelA-width');
-    return saved ? parseInt(saved) : 300;
+    return saved ? parseInt(saved) : 280;
   });
   
   const [panelBWidth, setPanelBWidth] = useState(() => {
     const saved = localStorage.getItem('panelB-width');
-    return saved ? parseInt(saved) : 360;
+    return saved ? parseInt(saved) : 320;
   });
 
   const [panelACollapsed, setPanelACollapsed] = useState(() => {
@@ -34,7 +34,7 @@ export default function ThreeColumnLayout({ selectedThreadId, onThreadSelect }: 
   useEffect(() => {
     const handleResize = () => {
       const width = window.innerWidth;
-      if (width >= 1280) {
+      if (width >= 1200) {
         setScreenSize('desktop');
       } else if (width >= 768) {
         setScreenSize('tablet');
@@ -76,9 +76,9 @@ export default function ThreeColumnLayout({ selectedThreadId, onThreadSelect }: 
     setAutoCollapsed(false);
   };
 
-  // Panel width constraints
-  const panelAActualWidth = panelACollapsed ? 64 : Math.max(240, Math.min(380, panelAWidth));
-  const panelBActualWidth = Math.max(280, Math.min(520, panelBWidth));
+  // Panel width constraints - more compact for better screen fit
+  const panelAActualWidth = panelACollapsed ? 64 : Math.max(220, Math.min(300, panelAWidth));
+  const panelBActualWidth = Math.max(260, Math.min(400, panelBWidth));
 
   // For very small screens, use a simplified 2-column layout
   if (screenSize === 'mobile') {
@@ -87,13 +87,13 @@ export default function ThreeColumnLayout({ selectedThreadId, onThreadSelect }: 
         <div 
           className="grid h-full"
           style={{
-            gridTemplateColumns: selectedThreadId ? `0px 1fr` : `280px 1fr`,
+            gridTemplateColumns: selectedThreadId ? `0px 1fr` : `260px 1fr`,
           }}
         >
           {/* Simplified sidebar for mobile */}
           {!selectedThreadId && (
             <PanelB
-              width={280}
+              width={260}
               selectedThreadId={selectedThreadId}
               onThreadSelect={onThreadSelect}
             />
@@ -112,7 +112,7 @@ export default function ThreeColumnLayout({ selectedThreadId, onThreadSelect }: 
         className="grid h-full"
         style={{
           gridTemplateColumns: screenSize === 'tablet'
-            ? `${panelACollapsed ? 64 : Math.min(280, panelAActualWidth)}px ${Math.min(320, panelBActualWidth)}px 1fr`
+            ? `${panelACollapsed ? 64 : Math.min(240, panelAActualWidth)}px ${Math.min(280, panelBActualWidth)}px 1fr`
             : `${panelAActualWidth}px ${panelBActualWidth}px 1fr`,
         }}
       >
