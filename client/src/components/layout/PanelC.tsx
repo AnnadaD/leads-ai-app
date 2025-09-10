@@ -87,7 +87,6 @@ export default function PanelC({ selectedThreadId }: PanelCProps) {
   const [replyText, setReplyText] = useState('');
   const [summaryExpanded, setSummaryExpanded] = useState(false);
   const [showCustomerDetails, setShowCustomerDetails] = useState(false);
-  const messagesEndRef = useRef<HTMLDivElement>(null);
 
   // Fetch messages for selected thread
   const { data: messages, isLoading: messagesLoading } = useQuery<Message[]>({
@@ -185,16 +184,7 @@ export default function PanelC({ selectedThreadId }: PanelCProps) {
     setReplyText(suggestion.text);
   };
 
-  const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  };
-
-  // Auto-scroll to bottom when messages change
-  useEffect(() => {
-    if (messages && messages.length > 0) {
-      scrollToBottom();
-    }
-  }, [messages]);
+  // Removed auto-scroll functionality to let user manually scroll
 
   const getSLAChipVariant = () => {
     if (!aiTriage) return 'outline';
@@ -218,9 +208,9 @@ export default function PanelC({ selectedThreadId }: PanelCProps) {
   }
 
   return (
-    <div className="bg-zinc-50 flex flex-col h-full">
-      {/* Chat Header */}
-      <div className="bg-white border-b border-zinc-200 px-4 py-3">
+    <div className="chat-wrapper bg-zinc-50">
+      {/* Chat Header - Fixed */}
+      <div className="chat-header bg-white border-b border-zinc-200 px-4 py-3 flex-shrink-0">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div 
@@ -264,8 +254,8 @@ export default function PanelC({ selectedThreadId }: PanelCProps) {
         </div>
       </div>
 
-      {/* Messages Area */}
-      <div className="flex-1 overflow-y-auto p-4">
+      {/* Messages Area - Scrollable */}
+      <div className="chat-messages">
         {messagesLoading ? (
           <div className="flex items-center justify-center h-64">
             <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
@@ -300,8 +290,6 @@ export default function PanelC({ selectedThreadId }: PanelCProps) {
                 </div>
               </div>
             ))}
-            {/* Scroll anchor */}
-            <div ref={messagesEndRef} />
           </div>
         ) : (
           <div className="flex items-center justify-center h-64 text-zinc-500">
@@ -389,8 +377,8 @@ export default function PanelC({ selectedThreadId }: PanelCProps) {
         </Collapsible>
       )}
 
-      {/* Composer (Sticky Footer) */}
-      <div className="border-t border-zinc-200 p-4 bg-white">
+      {/* Composer - Fixed Input Bar */}
+      <div className="chat-input border-t border-zinc-200 bg-white flex-shrink-0">
         <div className="max-w-4xl mx-auto">
           <div className="flex gap-3">
             <div className="flex-1">

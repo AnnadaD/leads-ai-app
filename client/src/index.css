@@ -138,6 +138,28 @@
     overflow: hidden;
   }
   
+  /* Chat layout components */
+  .chat-wrapper {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+  }
+  
+  .chat-header {
+    flex-shrink: 0;
+  }
+  
+  .chat-messages {
+    flex: 1;
+    overflow-y: auto;
+    padding: 1rem;
+  }
+  
+  .chat-input {
+    flex-shrink: 0;
+    padding: 1rem;
+  }
+  
   /* Clean, minimal design for Indian SMB users */
   .clean-card {
     @apply bg-white border border-gray-200 rounded-lg shadow-sm;
