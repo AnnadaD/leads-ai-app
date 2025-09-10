@@ -132,7 +132,7 @@ export default function PanelC({ selectedThreadId }: PanelCProps) {
       text: string;
       channel: 'whatsapp' | 'email';
     }) => {
-      return apiRequest('/api/messages', 'POST', messageData);
+      return apiRequest('POST', '/api/messages', messageData);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/threads', selectedThreadId, 'messages'] });
