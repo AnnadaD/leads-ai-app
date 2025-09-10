@@ -79,18 +79,18 @@ export default function ThreeColumnLayout({ selectedThreadId, onThreadSelect }: 
     setAutoCollapsed(false);
   };
 
-  // Panel width constraints - more compact for better screen fit
-  const panelAActualWidth = panelACollapsed ? 64 : Math.max(220, Math.min(300, panelAWidth));
-  const panelBActualWidth = Math.max(260, Math.min(400, panelBWidth));
+  // Panel width constraints - responsive for better screen fit
+  const panelAActualWidth = panelACollapsed ? 64 : Math.max(200, Math.min(280, panelAWidth));
+  const panelBActualWidth = Math.max(240, Math.min(360, panelBWidth));
 
   // For very small screens, use a simplified 2-column layout
   if (screenSize === 'mobile') {
     return (
-      <div className="h-screen bg-zinc-50 overflow-hidden">
+      <div className="h-full bg-zinc-50 overflow-hidden flex-1">
         <div 
           className="grid h-full"
           style={{
-            gridTemplateColumns: selectedThreadId ? `0px 1fr` : `260px 1fr`,
+            gridTemplateColumns: selectedThreadId ? `0px 1fr` : `1fr`,
           }}
         >
           {/* Simplified sidebar for mobile */}
@@ -111,7 +111,7 @@ export default function ThreeColumnLayout({ selectedThreadId, onThreadSelect }: 
   }
 
   return (
-    <div className="h-screen bg-zinc-50 overflow-hidden">
+    <div className="h-full bg-zinc-50 overflow-hidden flex-1">
       <div 
         className="grid h-full"
         style={{

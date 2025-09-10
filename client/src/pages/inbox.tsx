@@ -32,9 +32,11 @@ export default function Inbox() {
   }
 
   return (
-    <ThreeColumnLayout 
-      selectedThreadId={selectedThreadId}
-      onThreadSelect={setSelectedThreadId}
-    />
+    <div className="app-container">
+      <ThreeColumnLayout 
+        selectedThreadId={selectedThreadId}
+        onThreadSelect={setSelectedThreadId}
+      />
+    </div>
   );
 }
