@@ -208,7 +208,7 @@ export default function PanelC({ selectedThreadId }: PanelCProps) {
   }
 
   return (
-    <div className="chat-wrapper bg-zinc-50">
+    <div className="chat-wrapper bg-zinc-50 h-full">
       {/* Chat Header - Fixed */}
       <div className="chat-header bg-white border-b border-zinc-200 px-4 py-3 flex-shrink-0">
         <div className="flex items-center justify-between">
@@ -298,87 +298,89 @@ export default function PanelC({ selectedThreadId }: PanelCProps) {
         )}
       </div>
 
-      {/* AI Suggestions Pills */}
-      {aiSuggestions && aiSuggestions.length > 0 && (
-        <div className="px-4 py-2 bg-white border-t border-zinc-100">
-          <div className="max-w-4xl mx-auto">
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className="text-xs text-zinc-500 font-medium flex items-center gap-1">
-                <Sparkles className="h-3 w-3" />
-                Suggested:
-              </span>
-              {aiSuggestions.slice(0, 3).map((suggestion, index) => {
-                const getVariant = () => {
-                  if (suggestion.type === 'quick') return 'default';
-                  if (suggestion.type === 'empathetic') return 'secondary';
-                  return 'outline';
-                };
+      {/* Fixed Footer Area - Contains AI Suggestions, Summary, and Input */}
+      <div className="flex flex-col flex-shrink-0">
+        {/* AI Suggestions Pills */}
+        {aiSuggestions && aiSuggestions.length > 0 && (
+          <div className="px-4 py-2 bg-white border-t border-zinc-100">
+            <div className="max-w-4xl mx-auto">
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="text-xs text-zinc-500 font-medium flex items-center gap-1">
+                  <Sparkles className="h-3 w-3" />
+                  Suggested:
+                </span>
+                {aiSuggestions.slice(0, 3).map((suggestion, index) => {
+                  const getVariant = () => {
+                    if (suggestion.type === 'quick') return 'default';
+                    if (suggestion.type === 'empathetic') return 'secondary';
+                    return 'outline';
+                  };
 
-                return (
-                  <Button
-                    key={index}
-                    variant={getVariant()}
-                    size="sm"
-                    className="h-8 rounded-full text-xs"
-                    onClick={() => handleAiSuggestionClick(suggestion)}
-                    disabled={sendMessageMutation.isPending || aiSuggestionsLoading}
-                  >
-                    {suggestion.text.slice(0, 40)}
-                    {suggestion.text.length > 40 && '...'}
-                  </Button>
-                );
-              })}
+                  return (
+                    <Button
+                      key={index}
+                      variant={getVariant()}
+                      size="sm"
+                      className="h-8 rounded-full text-xs"
+                      onClick={() => handleAiSuggestionClick(suggestion)}
+                      disabled={sendMessageMutation.isPending || aiSuggestionsLoading}
+                    >
+                      {suggestion.text.slice(0, 40)}
+                      {suggestion.text.length > 40 && '...'}
+                    </Button>
+                  );
+                })}
+              </div>
             </div>
           </div>
-        </div>
-      )}
+        )}
 
-      {/* Thread Summary Drawer */}
-      {threadSummary && (
-        <Collapsible open={summaryExpanded} onOpenChange={setSummaryExpanded}>
-          <div className="border-t border-zinc-200 bg-white">
-            <CollapsibleTrigger asChild>
-              <Button
-                variant="ghost"
-                className="w-full justify-between p-4 h-auto font-normal"
-                data-testid="button-toggle-summary"
-              >
-                <div className="flex items-center gap-2">
-                  <Brain className="h-4 w-4 text-zinc-500" />
-                  <span className="text-sm font-medium text-zinc-700">Thread Summary</span>
-                </div>
-                {summaryExpanded ? (
-                  <ChevronUp className="h-4 w-4 text-zinc-500" />
-                ) : (
-                  <ChevronDown className="h-4 w-4 text-zinc-500" />
-                )}
-              </Button>
-            </CollapsibleTrigger>
-            <CollapsibleContent className="px-4 pb-4">
-              <Card className="shadow-sm">
-                <CardContent className="p-4">
-                  <p className="text-sm text-zinc-700 mb-4 leading-relaxed">
-                    {threadSummary.summary}
-                  </p>
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <Button size="sm" variant="outline" className="h-8">
-                      <Copy className="h-3 w-3 mr-1" />
-                      Copy Summary
-                    </Button>
-                    <Button size="sm" className="h-8">
-                      <CheckCircle className="h-3 w-3 mr-1" />
-                      Mark Resolved
-                    </Button>
+        {/* Thread Summary Drawer */}
+        {threadSummary && (
+          <Collapsible open={summaryExpanded} onOpenChange={setSummaryExpanded}>
+            <div className="border-t border-zinc-200 bg-white">
+              <CollapsibleTrigger asChild>
+                <Button
+                  variant="ghost"
+                  className="w-full justify-between p-4 h-auto font-normal"
+                  data-testid="button-toggle-summary"
+                >
+                  <div className="flex items-center gap-2">
+                    <Brain className="h-4 w-4 text-zinc-500" />
+                    <span className="text-sm font-medium text-zinc-700">Thread Summary</span>
                   </div>
-                </CardContent>
-              </Card>
-            </CollapsibleContent>
-          </div>
-        </Collapsible>
-      )}
+                  {summaryExpanded ? (
+                    <ChevronUp className="h-4 w-4 text-zinc-500" />
+                  ) : (
+                    <ChevronDown className="h-4 w-4 text-zinc-500" />
+                  )}
+                </Button>
+              </CollapsibleTrigger>
+              <CollapsibleContent className="px-4 pb-4">
+                <Card className="shadow-sm">
+                  <CardContent className="p-4">
+                    <p className="text-sm text-zinc-700 mb-4 leading-relaxed">
+                      {threadSummary.summary}
+                    </p>
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <Button size="sm" variant="outline" className="h-8">
+                        <Copy className="h-3 w-3 mr-1" />
+                        Copy Summary
+                      </Button>
+                      <Button size="sm" className="h-8">
+                        <CheckCircle className="h-3 w-3 mr-1" />
+                        Mark Resolved
+                      </Button>
+                    </div>
+                  </CardContent>
+                </Card>
+              </CollapsibleContent>
+            </div>
+          </Collapsible>
+        )}
 
-      {/* Composer - Fixed Input Bar */}
-      <div className="chat-input border-t border-zinc-200 bg-white flex-shrink-0">
+        {/* Composer - Fixed Input Bar */}
+        <div className="chat-input border-t border-zinc-200 bg-white">
         <div className="max-w-4xl mx-auto">
           <div className="flex gap-3">
             <div className="flex-1">
@@ -420,6 +422,7 @@ export default function PanelC({ selectedThreadId }: PanelCProps) {
               <Send className="h-4 w-4 mr-2" />
               Send
             </Button>
+          </div>
           </div>
         </div>
       </div>
