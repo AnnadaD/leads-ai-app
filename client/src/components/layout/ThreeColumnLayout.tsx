@@ -9,6 +9,8 @@ interface ThreeColumnLayoutProps {
   onThreadSelect?: (threadId: string) => void;
 }
 
+type QueueFilter = 'all' | 'unassigned' | 'high-priority' | 'sla-risk' | 'hinglish';
+
 export default function ThreeColumnLayout({ selectedThreadId, onThreadSelect }: ThreeColumnLayoutProps) {
   // Panel widths and collapse states
   const [panelAWidth, setPanelAWidth] = useState(() => {
@@ -27,6 +29,7 @@ export default function ThreeColumnLayout({ selectedThreadId, onThreadSelect }: 
   });
 
   const [autoCollapsed, setAutoCollapsed] = useState(false);
+  const [activeQueue, setActiveQueue] = useState<QueueFilter>('all');
 
   // Screen size detection
   const [screenSize, setScreenSize] = useState<'desktop' | 'tablet' | 'mobile'>('desktop');
@@ -96,6 +99,7 @@ export default function ThreeColumnLayout({ selectedThreadId, onThreadSelect }: 
               width={260}
               selectedThreadId={selectedThreadId}
               onThreadSelect={onThreadSelect}
+              activeQueue={activeQueue}
             />
           )}
 
@@ -121,6 +125,8 @@ export default function ThreeColumnLayout({ selectedThreadId, onThreadSelect }: 
           collapsed={panelACollapsed}
           onToggle={togglePanelA}
           width={panelAActualWidth}
+          activeQueue={activeQueue}
+          onQueueChange={setActiveQueue}
         />
 
         {/* Panel B - Conversation List */}
@@ -128,6 +134,7 @@ export default function ThreeColumnLayout({ selectedThreadId, onThreadSelect }: 
           width={panelBActualWidth}
           selectedThreadId={selectedThreadId}
           onThreadSelect={onThreadSelect}
+          activeQueue={activeQueue}
         />
 
         {/* Panel C - Chat Workspace */}

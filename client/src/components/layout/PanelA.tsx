@@ -31,9 +31,11 @@ interface PanelAProps {
   collapsed: boolean;
   onToggle: () => void;
   width: number;
+  activeQueue?: string;
+  onQueueChange?: (queue: string) => void;
 }
 
-export default function PanelA({ collapsed, onToggle, width }: PanelAProps) {
+export default function PanelA({ collapsed, onToggle, width, activeQueue = 'all', onQueueChange }: PanelAProps) {
   const [filtersExpanded, setFiltersExpanded] = useState(false);
   const [insightsExpanded, setInsightsExpanded] = useState(false);
 
@@ -76,9 +78,10 @@ export default function PanelA({ collapsed, onToggle, width }: PanelAProps) {
               <Tooltip>
                 <TooltipTrigger asChild>
                   <Button
-                    variant="ghost"
+                    variant={activeQueue === queue.id ? "secondary" : "ghost"}
                     size="icon"
                     className="h-8 w-8 relative"
+                    onClick={() => onQueueChange?.(queue.id)}
                     data-testid={`button-queue-${queue.id}`}
                   >
                     <Icon className="h-4 w-4" />
@@ -169,8 +172,9 @@ export default function PanelA({ collapsed, onToggle, width }: PanelAProps) {
               return (
                 <Button
                   key={queue.id}
-                  variant="ghost"
+                  variant={activeQueue === queue.id ? "secondary" : "ghost"}
                   className="w-full justify-between h-9 px-2"
+                  onClick={() => onQueueChange?.(queue.id)}
                   data-testid={`button-queue-${queue.id}`}
                 >
                   <div className="flex items-center space-x-2">

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
@@ -31,6 +31,7 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from '@/components/ui/collapsible';
+import CustomerDetailsModal from './CustomerDetailsModal';
 
 interface PanelCProps {
   selectedThreadId?: string | null;
@@ -85,6 +86,8 @@ export default function PanelC({ selectedThreadId }: PanelCProps) {
   const queryClient = useQueryClient();
   const [replyText, setReplyText] = useState('');
   const [summaryExpanded, setSummaryExpanded] = useState(false);
+  const [showCustomerDetails, setShowCustomerDetails] = useState(false);
+  const messagesEndRef = useRef<HTMLDivElement>(null);
 
   // Fetch messages for selected thread
   const { data: messages, isLoading: messagesLoading } = useQuery<Message[]>({
@@ -132,7 +135,8 @@ export default function PanelC({ selectedThreadId }: PanelCProps) {
       text: string;
       channel: 'whatsapp' | 'email';
     }) => {
-      return apiRequest('POST', '/api/messages', messageData);
+      const response = await apiRequest('POST', '/api/messages', messageData);
+      return response.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/threads', selectedThreadId, 'messages'] });
@@ -181,6 +185,17 @@ export default function PanelC({ selectedThreadId }: PanelCProps) {
     setReplyText(suggestion.text);
   };
 
+  const scrollToBottom = () => {
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  };
+
+  // Auto-scroll to bottom when messages change
+  useEffect(() => {
+    if (messages && messages.length > 0) {
+      scrollToBottom();
+    }
+  }, [messages]);
+
   const getSLAChipVariant = () => {
     if (!aiTriage) return 'outline';
     if (aiTriage.priority === 'p0') return 'destructive';
@@ -208,7 +223,13 @@ export default function PanelC({ selectedThreadId }: PanelCProps) {
       <div className="bg-white border-b border-zinc-200 px-4 py-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <ChannelIcon channel={selectedThread?.channel || 'whatsapp'} />
+            <div 
+              className="cursor-pointer" 
+              onClick={() => setShowCustomerDetails(true)}
+              data-testid="button-customer-details"
+            >
+              <ChannelIcon channel={selectedThread?.channel || 'whatsapp'} />
+            </div>
             <div>
               <h2 className="text-lg font-semibold text-zinc-900">
                 {customer?.name || 'Unknown Customer'}
@@ -279,6 +300,8 @@ export default function PanelC({ selectedThreadId }: PanelCProps) {
                 </div>
               </div>
             ))}
+            {/* Scroll anchor */}
+            <div ref={messagesEndRef} />
           </div>
         ) : (
           <div className="flex items-center justify-center h-64 text-zinc-500">
@@ -412,6 +435,14 @@ export default function PanelC({ selectedThreadId }: PanelCProps) {
           </div>
         </div>
       </div>
+
+      {/* Customer Details Modal */}
+      <CustomerDetailsModal
+        open={showCustomerDetails}
+        onClose={() => setShowCustomerDetails(false)}
+        customer={customer || null}
+        thread={selectedThread || null}
+      />
     </div>
   );
 }

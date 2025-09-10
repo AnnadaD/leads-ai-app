@@ -12,9 +12,10 @@ interface PanelBProps {
   width: number;
   selectedThreadId?: string | null;
   onThreadSelect?: (threadId: string) => void;
+  activeQueue?: string;
 }
 
-export default function PanelB({ width, selectedThreadId, onThreadSelect }: PanelBProps) {
+export default function PanelB({ width, selectedThreadId, onThreadSelect, activeQueue = 'all' }: PanelBProps) {
   const { isAuthenticated } = useAuth();
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
@@ -95,7 +96,7 @@ export default function PanelB({ width, selectedThreadId, onThreadSelect }: Pane
     );
   }
 
-  // Filter threads based on search and tags
+  // Filter threads based on search, tags, and active queue
   const filteredThreads = threads.filter(thread => {
     const matchesSearch = !searchQuery || 
       thread.subject?.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -113,7 +114,25 @@ export default function PanelB({ width, selectedThreadId, onThreadSelect }: Pane
     const matchesTags = selectedTags.length === 0 || 
       selectedTags.some(tag => threadTags.includes(tag));
 
-    return matchesSearch && matchesTags;
+    // Queue filtering logic
+    const matchesQueue = (() => {
+      switch (activeQueue) {
+        case 'all':
+          return true;
+        case 'unassigned':
+          return thread.status === 'unassigned';
+        case 'high-priority':
+          return thread.priority === 'p0' || thread.priority === 'p1';
+        case 'sla-risk':
+          return thread.priority === 'p0'; // P0 are SLA risk
+        case 'hinglish':
+          return thread.channel === 'whatsapp'; // WhatsApp typically has Hinglish
+        default:
+          return true;
+      }
+    })();
+
+    return matchesSearch && matchesTags && matchesQueue;
   });
 
   return (
