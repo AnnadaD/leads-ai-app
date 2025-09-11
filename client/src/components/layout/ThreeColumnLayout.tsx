@@ -1,5 +1,8 @@
 import { useState, useEffect, useRef } from 'react';
 import { cn } from '@/lib/utils';
+import { Button } from '@/components/ui/button';
+import { Sheet, SheetContent } from '@/components/ui/sheet';
+import { Menu, ArrowLeft } from 'lucide-react';
 import PanelA from './PanelA';
 import PanelB from './PanelB';
 import PanelC from './PanelC';
@@ -30,6 +33,8 @@ export default function ThreeColumnLayout({ selectedThreadId, onThreadSelect }: 
 
   const [autoCollapsed, setAutoCollapsed] = useState(false);
   const [activeQueue, setActiveQueue] = useState<QueueFilter>('all');
+  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+  const [mobileView, setMobileView] = useState<'list' | 'chat'>('list');
 
   // Screen size detection
   const [screenSize, setScreenSize] = useState<'desktop' | 'tablet' | 'mobile'>('desktop');
@@ -51,6 +56,17 @@ export default function ThreeColumnLayout({ selectedThreadId, onThreadSelect }: 
     return () => window.removeEventListener('resize', handleResize);
   }, []);
 
+  // Handle mobile view changes
+  useEffect(() => {
+    if (screenSize === 'mobile') {
+      if (selectedThreadId) {
+        setMobileView('chat');
+      } else {
+        setMobileView('list');
+      }
+    }
+  }, [selectedThreadId, screenSize]);
+
   // Auto-collapse Panel A when conversation is selected
   useEffect(() => {
     if (selectedThreadId && screenSize !== 'mobile') {
@@ -60,6 +76,21 @@ export default function ThreeColumnLayout({ selectedThreadId, onThreadSelect }: 
       }
     }
   }, [selectedThreadId, screenSize, panelACollapsed]);
+
+  // Handle back navigation on mobile
+  const handleMobileBack = () => {
+    if (onThreadSelect) {
+      onThreadSelect('');
+    }
+    setMobileView('list');
+  };
+
+  // Toggle mobile sidebar
+  const toggleMobileSidebar = () => {
+    setMobileSidebarOpen(!mobileSidebarOpen);
+  };
+
+  // Note: Sheet component handles background scroll locking automatically
 
   // Persist panel states
   useEffect(() => {
@@ -83,33 +114,101 @@ export default function ThreeColumnLayout({ selectedThreadId, onThreadSelect }: 
   const panelAActualWidth = panelACollapsed ? 64 : Math.max(200, Math.min(280, panelAWidth));
   const panelBActualWidth = Math.max(240, Math.min(360, panelBWidth));
 
-  // For very small screens, use a simplified 2-column layout
+  // Mobile-first responsive layout
   if (screenSize === 'mobile') {
     return (
-      <div className="h-full bg-zinc-50 overflow-hidden flex-1">
-        <div 
-          className="grid h-full"
-          style={{
-            gridTemplateColumns: selectedThreadId ? `0px 1fr` : `1fr`,
-          }}
-        >
-          {/* Simplified sidebar for mobile */}
-          {!selectedThreadId && (
-            <PanelB
-              width={260}
-              selectedThreadId={selectedThreadId}
-              onThreadSelect={onThreadSelect}
-              activeQueue={activeQueue}
-            />
+      <div className="h-full bg-zinc-50 overflow-hidden flex-1 flex flex-col">
+        {/* Mobile Navigation Header */}
+        <div className="flex items-center justify-between px-4 py-3 bg-white border-b border-zinc-200 shrink-0 safe-area-top">
+          {mobileView === 'chat' && selectedThreadId ? (
+            <>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={handleMobileBack}
+                className="p-2"
+                data-testid="button-back-mobile"
+              >
+                <ArrowLeft className="h-5 w-5" />
+              </Button>
+              <h1 className="text-lg font-semibold text-zinc-900">Chat</h1>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={toggleMobileSidebar}
+                className="p-2"
+                data-testid="button-menu-mobile"
+              >
+                <Menu className="h-5 w-5" />
+              </Button>
+            </>
+          ) : (
+            <>
+              <h1 className="text-lg font-semibold text-zinc-900">Conversations</h1>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={toggleMobileSidebar}
+                className="p-2"
+                data-testid="button-filters-mobile"
+              >
+                <Menu className="h-5 w-5" />
+              </Button>
+            </>
           )}
+        </div>
 
-          {/* Chat workspace takes full width when conversation selected */}
-          <PanelC selectedThreadId={selectedThreadId} />
+        {/* Mobile Content Area */}
+        <div className="flex-1 relative overflow-hidden">
+          {/* Main Content */}
+          <div className="h-full flex flex-col">
+            {mobileView === 'list' ? (
+              <div className="flex-1 overflow-hidden">
+                <PanelB
+                  width={window.innerWidth}
+                  selectedThreadId={selectedThreadId}
+                  onThreadSelect={(threadId) => {
+                    if (onThreadSelect) onThreadSelect(threadId);
+                    setMobileView('chat');
+                  }}
+                  activeQueue={activeQueue}
+                />
+              </div>
+            ) : (
+              <div className="flex-1 overflow-hidden">
+                <PanelC selectedThreadId={selectedThreadId} />
+              </div>
+            )}
+          </div>
+
+          {/* Mobile Sidebar Sheet */}
+          <Sheet open={mobileSidebarOpen} onOpenChange={setMobileSidebarOpen}>
+            <SheetContent side="left" className="w-80 p-0">
+              <div className="p-4 border-b border-zinc-200">
+                <div className="flex items-center justify-between">
+                  <h2 className="text-lg font-semibold">Filters & Queues</h2>
+                </div>
+              </div>
+              <div className="flex-1 overflow-hidden">
+                <PanelA
+                  collapsed={false}
+                  onToggle={() => {}}
+                  width={320}
+                  activeQueue={activeQueue}
+                  onQueueChange={(queue) => {
+                    setActiveQueue(queue as QueueFilter);
+                    setMobileSidebarOpen(false);
+                  }}
+                />
+              </div>
+            </SheetContent>
+          </Sheet>
         </div>
       </div>
     );
   }
 
+  // Desktop and tablet layout
   return (
     <div className="h-full bg-zinc-50 overflow-hidden flex-1">
       <div 
@@ -126,7 +225,7 @@ export default function ThreeColumnLayout({ selectedThreadId, onThreadSelect }: 
           onToggle={togglePanelA}
           width={panelAActualWidth}
           activeQueue={activeQueue}
-          onQueueChange={setActiveQueue}
+          onQueueChange={(queue: string) => setActiveQueue(queue as QueueFilter)}
         />
 
         {/* Panel B - Conversation List */}

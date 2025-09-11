@@ -208,9 +208,9 @@ export default function PanelC({ selectedThreadId }: PanelCProps) {
   }
 
   return (
-    <div className="chat-wrapper bg-zinc-50 h-full">
-      {/* Chat Header - Fixed */}
-      <div className="chat-header bg-white border-b border-zinc-200 px-4 py-3 flex-shrink-0">
+    <div className="chat-wrapper bg-zinc-50 h-full mobile-chat-container">
+      {/* Chat Header - Fixed (Hidden on mobile to prevent double headers) */}
+      <div className="chat-header bg-white border-b border-zinc-200 px-4 py-3 flex-shrink-0 safe-area-top hidden md:block">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div 
@@ -255,7 +255,7 @@ export default function PanelC({ selectedThreadId }: PanelCProps) {
       </div>
 
       {/* Messages Area - Scrollable */}
-      <div className="chat-messages">
+      <div className="chat-messages mobile-chat-messages mobile-scroll">
         {messagesLoading ? (
           <div className="flex items-center justify-center h-64">
             <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
@@ -380,7 +380,7 @@ export default function PanelC({ selectedThreadId }: PanelCProps) {
         )}
 
         {/* Composer - Fixed Input Bar */}
-        <div className="chat-input border-t border-zinc-200 bg-white">
+        <div className="chat-input mobile-chat-input border-t border-zinc-200 bg-white">
         <div className="max-w-4xl mx-auto">
           <div className="flex gap-3">
             <div className="flex-1">
