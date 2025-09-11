@@ -22,12 +22,17 @@ import {
   Tag,
   Workflow,
   CreditCard,
-  HelpCircle
+  HelpCircle,
+  ExternalLink
 } from "lucide-react";
+import { Link } from "wouter";
+import WhatsAppStatusIndicator from "@/components/whatsapp/WhatsAppStatusIndicator";
+import { useWhatsAppStatus } from "@/hooks/useWhatsAppStatus";
 
 export default function Settings() {
   const { toast } = useToast();
   const { isAuthenticated, isLoading, user } = useAuth();
+  const { isConnected: isWhatsAppConnected, displayPhoneNumber, isLoading: whatsAppLoading } = useWhatsAppStatus();
   const [activeTab, setActiveTab] = useState("profile");
 
   useEffect(() => {
@@ -152,30 +157,59 @@ export default function Settings() {
                 <CardTitle>Connected Channels</CardTitle>
               </CardHeader>
               <CardContent className="space-y-6">
+                {/* WhatsApp Business - Dynamic Status */}
+                <div className="flex items-center justify-between p-4 border rounded-lg bg-gradient-to-r from-green-50 to-white dark:from-green-900/20 dark:to-neutral-800">
+                  <div className="flex items-center space-x-4">
+                    <MessageSquare className="w-8 h-8 text-green-600" />
+                    <div>
+                      <h3 className="font-medium text-gray-900 dark:text-white">WhatsApp Business</h3>
+                      <div className="flex items-center gap-2 mt-1">
+                        {whatsAppLoading ? (
+                          <Badge variant="secondary">Checking...</Badge>
+                        ) : (
+                          <WhatsAppStatusIndicator variant="badge" />
+                        )}
+                        {isWhatsAppConnected && displayPhoneNumber && (
+                          <span className="text-sm text-green-700 dark:text-green-400">({displayPhoneNumber})</span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                  <Link to="/whatsapp-setup">
+                    <Button 
+                      variant={isWhatsAppConnected ? "outline" : "default"}
+                      className="gap-2"
+                      data-testid="button-whatsapp-setup-settings"
+                    >
+                      {isWhatsAppConnected ? 'Configure' : 'Connect'}
+                      <ExternalLink className="w-4 h-4" />
+                    </Button>
+                  </Link>
+                </div>
+                
+                {/* Other Channels - Coming Soon */}
                 {[
-                  { name: 'WhatsApp Business', status: 'connected', icon: '📱' },
-                  { name: 'Instagram Direct', status: 'connected', icon: '📷' },
-                  { name: 'SMS Gateway', status: 'pending', icon: '💬' },
-                  { name: 'Email', status: 'disconnected', icon: '📧' }
+                  { name: 'Email Integration', status: 'coming-soon', icon: '📧', description: 'Gmail, Outlook support' },
+                  { name: 'SMS Gateway', status: 'coming-soon', icon: '💬', description: 'Twilio, TextLocal integration' },
+                  { name: 'Instagram Direct', status: 'coming-soon', icon: '📷', description: 'Instagram for Business' }
                 ].map((channel, index) => (
-                  <div key={index} className="flex items-center justify-between p-4 border rounded-lg">
+                  <div key={index} className="flex items-center justify-between p-4 border rounded-lg opacity-60">
                     <div className="flex items-center space-x-4">
                       <span className="text-2xl">{channel.icon}</span>
                       <div>
-                        <h3 className="font-medium">{channel.name}</h3>
-                        <Badge 
-                          variant={channel.status === 'connected' ? 'default' : 
-                                  channel.status === 'pending' ? 'secondary' : 'destructive'}
-                        >
-                          {channel.status}
+                        <h3 className="font-medium text-gray-900 dark:text-white">{channel.name}</h3>
+                        <p className="text-sm text-gray-500 dark:text-gray-400">{channel.description}</p>
+                        <Badge variant="secondary" className="mt-1">
+                          Coming Soon
                         </Badge>
                       </div>
                     </div>
                     <Button 
-                      variant={channel.status === 'connected' ? 'outline' : 'default'}
+                      variant="ghost"
+                      disabled
                       data-testid={`button-${channel.name.toLowerCase().replace(' ', '-')}`}
                     >
-                      {channel.status === 'connected' ? 'Configure' : 'Connect'}
+                      Coming Soon
                     </Button>
                   </div>
                 ))}

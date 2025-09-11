@@ -287,3 +287,13 @@ export const insertCampaignSchema = createInsertSchema(campaigns).pick({
   scheduledAt: true,
   createdBy: true,
 });
+
+// Secure WhatsApp config response for client (excludes sensitive credentials)
+export const whatsappClientConfigSchema = z.object({
+  id: z.string(),
+  isConnected: z.boolean(),
+  displayPhoneNumber: z.string().optional(),
+  isActive: z.boolean(),
+});
+
+export type WhatsappClientConfig = z.infer<typeof whatsappClientConfigSchema>;

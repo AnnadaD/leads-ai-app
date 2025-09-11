@@ -1,12 +1,16 @@
 import { useState, useEffect } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { useToast } from '@/hooks/use-toast';
+import { useWhatsAppStatus } from '@/hooks/useWhatsAppStatus';
 import ThreeColumnLayout from '@/components/layout/ThreeColumnLayout';
+import WhatsAppOnboarding from '@/components/whatsapp/WhatsAppOnboarding';
 
 export default function Inbox() {
   const { isAuthenticated, isLoading } = useAuth();
   const { toast } = useToast();
+  const { isConnected: isWhatsAppConnected, isLoading: whatsAppLoading } = useWhatsAppStatus();
   const [selectedThreadId, setSelectedThreadId] = useState<string | null>(null);
+  const [showOnboarding, setShowOnboarding] = useState(false);
 
   // Authentication check
   useEffect(() => {
@@ -31,8 +35,25 @@ export default function Inbox() {
     );
   }
 
+  // Show WhatsApp onboarding if user is authenticated but WhatsApp is not connected
+  useEffect(() => {
+    if (isAuthenticated && !whatsAppLoading && !isWhatsAppConnected) {
+      setShowOnboarding(true);
+    }
+  }, [isAuthenticated, whatsAppLoading, isWhatsAppConnected]);
+
   return (
     <div className="app-container">
+      {/* WhatsApp Onboarding Banner for users without WhatsApp connected */}
+      {isAuthenticated && !whatsAppLoading && !isWhatsAppConnected && (
+        <div className="p-4">
+          <WhatsAppOnboarding 
+            variant="banner" 
+            onDismiss={() => setShowOnboarding(false)}
+          />
+        </div>
+      )}
+      
       <ThreeColumnLayout 
         selectedThreadId={selectedThreadId}
         onThreadSelect={setSelectedThreadId}

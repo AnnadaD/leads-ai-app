@@ -21,6 +21,7 @@ import {
   Settings,
   LogOut
 } from "lucide-react";
+import WhatsAppStatusIndicator from "@/components/whatsapp/WhatsAppStatusIndicator";
 
 interface TopNavigationProps {
   darkMode: boolean;
@@ -78,6 +79,9 @@ export default function TopNavigation({ darkMode, onToggleDarkMode }: TopNavigat
       </div>
 
       <div className="flex items-center space-x-4">
+        {/* WhatsApp Status */}
+        <WhatsAppStatusIndicator variant="compact" />
+        
         {/* Language Selector */}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>

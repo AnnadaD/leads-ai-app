@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
@@ -10,15 +10,18 @@ import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { MessageCircle, CheckCircle, AlertCircle, ExternalLink } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
+import type { WhatsappClientConfig } from "@shared/schema";
 
-interface WhatsAppConfig {
-  id: string;
+// Use secure client config type (no sensitive credentials)
+type WhatsAppConfig = WhatsappClientConfig;
+
+// Form data interface for submitting credentials (separate from secure API response)
+interface WhatsAppFormData {
   accessToken: string;
   phoneNumberId: string;
   businessAccountId: string;
   verifyToken: string;
-  displayPhoneNumber?: string;
-  isActive: boolean;
+  displayPhoneNumber: string;
 }
 
 export default function WhatsAppSetup() {
@@ -26,7 +29,7 @@ export default function WhatsAppSetup() {
   const { isAuthenticated, isLoading } = useAuth();
   const queryClient = useQueryClient();
   
-  const [formData, setFormData] = useState({
+  const [formData, setFormData] = useState<WhatsAppFormData>({
     accessToken: '',
     phoneNumberId: '',
     businessAccountId: '',
@@ -40,37 +43,44 @@ export default function WhatsAppSetup() {
   });
 
   const saveMutation = useMutation({
-    mutationFn: async (data: typeof formData) => {
+    mutationFn: async (data: WhatsAppFormData) => {
       const response = await apiRequest('POST', '/api/whatsapp/config', data);
-      return await response.json();
+      // SECURITY: Response now only contains safe WhatsappClientConfig, no credentials
+      return await response.json() as WhatsAppConfig;
     },
-    onSuccess: () => {
+    onSuccess: (safeConfig: WhatsAppConfig) => {
       toast({
         title: "WhatsApp Configuration Saved",
-        description: "Your WhatsApp Business account has been configured successfully.",
+        description: safeConfig.isConnected 
+          ? "Your WhatsApp Business account has been configured and connected successfully." 
+          : "Configuration saved. Please check your credentials and try again.",
       });
+      // Immediately invalidate cache to reflect new config state
       queryClient.invalidateQueries({ queryKey: ['/api/whatsapp/config'] });
+      
+      // Clear form only on successful connection
+      if (safeConfig.isConnected) {
+        setFormData({
+          accessToken: '',
+          phoneNumberId: '',
+          businessAccountId: '',
+          verifyToken: 'whatsapp-verify-' + Math.random().toString(36).substring(7),
+          displayPhoneNumber: ''
+        });
+      }
     },
     onError: (error: any) => {
       toast({
         title: "Configuration Failed",
-        description: error.message || "Failed to save WhatsApp configuration",
+        description: error.message || "Failed to save WhatsApp configuration. Please verify your credentials and try again.",
         variant: "destructive",
       });
     }
   });
 
-  useEffect(() => {
-    if (config) {
-      setFormData({
-        accessToken: config.accessToken,
-        phoneNumberId: config.phoneNumberId,
-        businessAccountId: config.businessAccountId,
-        verifyToken: config.verifyToken,
-        displayPhoneNumber: config.displayPhoneNumber || ''
-      });
-    }
-  }, [config]);
+  // Note: We no longer pre-populate form fields from the secure API response
+  // since sensitive credentials are not returned. Users must re-enter credentials
+  // to update configuration.
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -100,7 +110,7 @@ export default function WhatsAppSetup() {
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center space-x-2">
-                {config?.isActive ? (
+                {config?.isConnected ? (
                   <CheckCircle className="h-5 w-5 text-green-600" />
                 ) : (
                   <AlertCircle className="h-5 w-5 text-orange-500" />
@@ -109,17 +119,21 @@ export default function WhatsAppSetup() {
               </CardTitle>
             </CardHeader>
             <CardContent>
-              {config?.isActive ? (
-                <div className="text-green-700">
+              {configLoading ? (
+                <div className="text-gray-500" data-testid="status-loading">
+                  ⏳ Loading configuration status...
+                </div>
+              ) : config?.isConnected ? (
+                <div className="text-green-700" data-testid="status-connected">
                   ✅ WhatsApp Business is connected and ready to receive messages
                   {config.displayPhoneNumber && (
-                    <p className="text-sm text-gray-600 mt-2">
+                    <p className="text-sm text-gray-600 mt-2" data-testid="text-phone-number">
                       Phone Number: {config.displayPhoneNumber}
                     </p>
                   )}
                 </div>
               ) : (
-                <div className="text-orange-700">
+                <div className="text-orange-700" data-testid="status-not-connected">
                   ⚠️ WhatsApp Business is not configured yet
                 </div>
               )}
@@ -181,6 +195,7 @@ export default function WhatsAppSetup() {
                     <Label htmlFor="accessToken">Access Token</Label>
                     <Input
                       id="accessToken"
+                      data-testid="input-access-token"
                       type="password"
                       value={formData.accessToken}
                       onChange={(e) => setFormData({ ...formData, accessToken: e.target.value })}
@@ -193,6 +208,7 @@ export default function WhatsAppSetup() {
                     <Label htmlFor="phoneNumberId">Phone Number ID</Label>
                     <Input
                       id="phoneNumberId"
+                      data-testid="input-phone-number-id"
                       value={formData.phoneNumberId}
                       onChange={(e) => setFormData({ ...formData, phoneNumberId: e.target.value })}
                       placeholder="Phone number ID from Meta"
@@ -204,6 +220,7 @@ export default function WhatsAppSetup() {
                     <Label htmlFor="businessAccountId">Business Account ID</Label>
                     <Input
                       id="businessAccountId"
+                      data-testid="input-business-account-id"
                       value={formData.businessAccountId}
                       onChange={(e) => setFormData({ ...formData, businessAccountId: e.target.value })}
                       placeholder="WhatsApp Business Account ID"
@@ -215,6 +232,7 @@ export default function WhatsAppSetup() {
                     <Label htmlFor="displayPhoneNumber">Display Phone Number</Label>
                     <Input
                       id="displayPhoneNumber"
+                      data-testid="input-display-phone-number"
                       value={formData.displayPhoneNumber}
                       onChange={(e) => setFormData({ ...formData, displayPhoneNumber: e.target.value })}
                       placeholder="+91 98765 43210 (optional)"
@@ -226,6 +244,7 @@ export default function WhatsAppSetup() {
                   <Label htmlFor="verifyToken">Verify Token</Label>
                   <Input
                     id="verifyToken"
+                    data-testid="input-verify-token"
                     value={formData.verifyToken}
                     onChange={(e) => setFormData({ ...formData, verifyToken: e.target.value })}
                     placeholder="Webhook verify token"
@@ -238,7 +257,7 @@ export default function WhatsAppSetup() {
                 <Alert>
                   <AlertCircle className="h-4 w-4" />
                   <AlertDescription>
-                    Keep your access token secure and never share it publicly. All credentials are encrypted and stored securely.
+                    🔒 Your credentials are never sent to your browser and are securely encrypted on our servers. They are only transmitted during setup and API operations.
                   </AlertDescription>
                 </Alert>
 
@@ -246,7 +265,7 @@ export default function WhatsAppSetup() {
                   type="submit" 
                   className="w-full" 
                   disabled={saveMutation.isPending}
-                  data-testid="button-save-whatsapp-config"
+                  data-testid="button-save-config"
                 >
                   {saveMutation.isPending ? 'Saving...' : 'Save Configuration'}
                 </Button>

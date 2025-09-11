@@ -12,6 +12,7 @@ import {
   insertCampaignSchema,
   insertWhatsappConfigSchema,
   whatsappConfigs,
+  type WhatsappClientConfig,
 } from "@shared/schema";
 import { z } from "zod";
 
@@ -593,7 +594,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const userId = req.user.claims.sub;
       const config = await storage.getWhatsAppConfig(userId);
-      res.json(config);
+      
+      if (!config) {
+        // Return default disconnected state when no config exists
+        const safeResponse: WhatsappClientConfig = {
+          id: '',
+          isConnected: false,
+          isActive: false,
+        };
+        return res.json(safeResponse);
+      }
+      
+      // Filter sensitive fields - only return safe client data
+      const safeResponse: WhatsappClientConfig = {
+        id: config.id,
+        isConnected: Boolean(config.accessToken && config.phoneNumberId && config.isActive),
+        displayPhoneNumber: config.displayPhoneNumber || undefined,
+        isActive: Boolean(config.isActive),
+      };
+      
+      res.json(safeResponse);
     } catch (error) {
       console.error('Error fetching WhatsApp config:', error);
       res.status(500).json({ message: 'Failed to fetch WhatsApp configuration' });
@@ -605,7 +625,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const userId = req.user.claims.sub;
       const configData = insertWhatsappConfigSchema.parse({ ...req.body, userId });
       const config = await storage.createWhatsAppConfig(configData);
-      res.status(201).json(config);
+      
+      // SECURITY: Never return sensitive credentials in response
+      // Return safe client config only (same filtering as GET endpoint)
+      const safeResponse: WhatsappClientConfig = {
+        id: config.id,
+        isConnected: Boolean(config.accessToken && config.phoneNumberId && config.isActive),
+        displayPhoneNumber: config.displayPhoneNumber || undefined,
+        isActive: Boolean(config.isActive),
+      };
+      
+      res.status(201).json(safeResponse);
     } catch (error) {
       console.error('Error creating WhatsApp config:', error);
       res.status(400).json({ message: 'Invalid WhatsApp configuration data' });
