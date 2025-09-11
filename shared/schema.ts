@@ -64,6 +64,7 @@ export const customers = pgTable("customers", {
 // Threads table
 export const threads = pgTable("threads", {
   id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").references(() => users.id).notNull(), // CRITICAL: User isolation
   customerId: uuid("customer_id").references(() => customers.id).notNull(),
   channel: channelEnum("channel").notNull(),
   subject: varchar("subject"),
@@ -79,6 +80,7 @@ export const threads = pgTable("threads", {
 // Messages table
 export const messages = pgTable("messages", {
   id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").references(() => users.id).notNull(), // CRITICAL: User isolation
   threadId: uuid("thread_id").references(() => threads.id).notNull(),
   channel: channelEnum("channel").notNull(),
   from: senderEnum("from").notNull(),
@@ -227,6 +229,7 @@ export const insertCustomerSchema = createInsertSchema(customers).pick({
 });
 
 export const insertThreadSchema = createInsertSchema(threads).pick({
+  userId: true,
   customerId: true,
   channel: true,
   subject: true,
@@ -237,6 +240,7 @@ export const insertThreadSchema = createInsertSchema(threads).pick({
 });
 
 export const insertMessageSchema = createInsertSchema(messages).pick({
+  userId: true,
   threadId: true,
   channel: true,
   from: true,

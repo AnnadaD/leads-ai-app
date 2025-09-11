@@ -45,7 +45,7 @@ export interface IStorage {
   updateCustomer(id: string, customer: Partial<InsertCustomer>): Promise<Customer>;
 
   // Thread operations
-  getThreads(filters?: {
+  getThreads(userId: string, filters?: {
     status?: string;
     priority?: string;
     channel?: string;
@@ -58,21 +58,21 @@ export interface IStorage {
     limit?: number;
     offset?: number;
   }): Promise<Thread[]>;
-  getThread(id: string): Promise<Thread | undefined>;
-  createThread(thread: InsertThread): Promise<Thread>;
-  updateThread(id: string, thread: Partial<InsertThread>): Promise<Thread>;
+  getThread(userId: string, id: string): Promise<Thread | undefined>;
+  createThread(userId: string, thread: InsertThread): Promise<Thread>;
+  updateThread(userId: string, id: string, thread: Partial<InsertThread>): Promise<Thread>;
 
   // Message operations
-  getMessagesByThread(threadId: string): Promise<Message[]>;
-  createMessage(message: InsertMessage): Promise<Message>;
-  searchMessages(query: string, limit?: number): Promise<{
+  getMessagesByThread(userId: string, threadId: string): Promise<Message[]>;
+  createMessage(userId: string, message: InsertMessage): Promise<Message>;
+  searchMessages(userId: string, query: string, limit?: number): Promise<{
     messages: Message[];
     threads: Thread[];
   }>;
   
   // AI Triage operations
-  getAITriageByThread(threadId: string): Promise<AITriage | undefined>;
-  createAITriage(triage: InsertAITriage): Promise<AITriage>;
+  getAITriageByThread(userId: string, threadId: string): Promise<AITriage | undefined>;
+  createAITriage(userId: string, triage: InsertAITriage): Promise<AITriage>;
   
   // Quick Reply operations
   getQuickReplies(language?: string): Promise<QuickReply[]>;
@@ -93,7 +93,7 @@ export interface IStorage {
   createCampaign(campaign: InsertCampaign): Promise<Campaign>;
   
   // Analytics operations
-  getAnalytics(): Promise<{
+  getAnalytics(userId: string): Promise<{
     totalConversations: number;
     averageResponseTime: number;
     slaCompliance: number;
@@ -106,7 +106,7 @@ export interface IStorage {
   getWhatsAppConfig(userId: string): Promise<WhatsappConfig | undefined>;
   createWhatsAppConfig(config: InsertWhatsappConfig): Promise<WhatsappConfig>;
   getCustomerByPhone(phone: string): Promise<Customer | undefined>;
-  getThreadByCustomerAndChannel(customerId: string, channel: string): Promise<Thread | undefined>;
+  getThreadByCustomerAndChannel(userId: string, customerId: string, channel: string): Promise<Thread | undefined>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -156,7 +156,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   // Thread operations
-  async getThreads(filters?: {
+  async getThreads(userId: string, filters?: {
     status?: string;
     priority?: string;
     channel?: string;
@@ -172,6 +172,7 @@ export class DatabaseStorage implements IStorage {
     // Build base query
     let query = db.select({
       id: threads.id,
+      userId: threads.userId,
       customerId: threads.customerId,
       channel: threads.channel,
       subject: threads.subject,
@@ -187,7 +188,9 @@ export class DatabaseStorage implements IStorage {
     .leftJoin(aiTriage, eq(threads.id, aiTriage.threadId))
     .leftJoin(customers, eq(threads.customerId, customers.id));
     
-    const conditions = [];
+    const conditions = [
+      eq(threads.userId, userId) // CRITICAL: User isolation
+    ];
     
     if (filters?.status) {
       conditions.push(eq(threads.status, filters.status as any));
@@ -201,14 +204,14 @@ export class DatabaseStorage implements IStorage {
     if (filters?.assignedTo) {
       conditions.push(eq(threads.assignedTo, filters.assignedTo));
     }
-    if (filters?.search) {
+    if (filters?.search && filters.search.trim()) {
       // Search in thread subject and customer name
-      const searchTerm = `%${filters.search}%`;
+      const searchTerm = `%${filters.search.trim()}%`;
       conditions.push(
         or(
           ilike(threads.subject, searchTerm),
           ilike(customers.name, searchTerm)
-        )
+        )!
       );
     }
     
@@ -259,6 +262,7 @@ export class DatabaseStorage implements IStorage {
         const customer = await this.getCustomer(thread.customerId);
         return {
           ...thread,
+          userId: thread.userId || userId, // Ensure userId is present
           customer: customer ? {
             id: customer.id,
             name: customer.name,
@@ -272,72 +276,86 @@ export class DatabaseStorage implements IStorage {
     return threadsWithCustomers;
   }
 
-  async getThread(id: string): Promise<Thread | undefined> {
-    const [thread] = await db.select().from(threads).where(eq(threads.id, id));
+  async getThread(userId: string, id: string): Promise<Thread | undefined> {
+    const [thread] = await db.select().from(threads).where(
+      and(eq(threads.id, id), eq(threads.userId, userId))
+    );
     return thread;
   }
 
-  async createThread(thread: InsertThread): Promise<Thread> {
-    const [newThread] = await db.insert(threads).values(thread).returning();
+  async createThread(userId: string, thread: InsertThread): Promise<Thread> {
+    const [newThread] = await db.insert(threads).values({
+      ...thread,
+      userId // CRITICAL: Auto-inject userId
+    }).returning();
     return newThread;
   }
 
-  async updateThread(id: string, thread: Partial<InsertThread>): Promise<Thread> {
+  async updateThread(userId: string, id: string, thread: Partial<InsertThread>): Promise<Thread> {
     const [updatedThread] = await db
       .update(threads)
       .set({ ...thread, lastUpdated: new Date() })
-      .where(eq(threads.id, id))
+      .where(and(eq(threads.id, id), eq(threads.userId, userId)))
       .returning();
     return updatedThread;
   }
 
   // Message operations
-  async getMessagesByThread(threadId: string): Promise<Message[]> {
+  async getMessagesByThread(userId: string, threadId: string): Promise<Message[]> {
     return await db
       .select()
       .from(messages)
-      .where(eq(messages.threadId, threadId))
+      .where(and(eq(messages.threadId, threadId), eq(messages.userId, userId)))
       .orderBy(messages.timestamp);
   }
 
-  async createMessage(message: InsertMessage): Promise<Message> {
-    const [newMessage] = await db.insert(messages).values(message).returning();
+  async createMessage(userId: string, message: InsertMessage): Promise<Message> {
+    const [newMessage] = await db.insert(messages).values({
+      ...message,
+      userId // CRITICAL: Auto-inject userId
+    }).returning();
     
-    // Update thread unread count and last updated
+    // Update thread unread count and last updated (with user isolation)
     await db
       .update(threads)
       .set({
         unreadCount: sql`${threads.unreadCount} + 1`,
         lastUpdated: new Date(),
       })
-      .where(eq(threads.id, message.threadId));
+      .where(and(eq(threads.id, message.threadId), eq(threads.userId, userId)));
     
     return newMessage;
   }
 
-  async searchMessages(query: string, limit = 50): Promise<{
+  async searchMessages(userId: string, query: string, limit = 50): Promise<{
     messages: Message[];
     threads: Thread[];
   }> {
-    // Search messages by text content
+    // Search messages by text content (with user isolation)
     const searchTerm = `%${query}%`;
     
     const foundMessages = await db
       .select()
       .from(messages)
-      .where(ilike(messages.text, searchTerm))
+      .where(and(
+        ilike(messages.text, searchTerm),
+        eq(messages.userId, userId)
+      ))
       .orderBy(desc(messages.timestamp))
       .limit(limit);
     
     // Get unique thread IDs from found messages
     const threadIds = Array.from(new Set(foundMessages.map(msg => msg.threadId)));
     
-    // Fetch thread details for these messages
+    // Fetch thread details for these messages (with user isolation)
     const foundThreads = threadIds.length > 0 
       ? await db
           .select()
           .from(threads)
-          .where(sql`${threads.id} = ANY(${threadIds})`)
+          .where(and(
+            sql`${threads.id} = ANY(${threadIds})`,
+            eq(threads.userId, userId)
+          ))
       : [];
     
     return {
@@ -347,17 +365,27 @@ export class DatabaseStorage implements IStorage {
   }
 
   // AI Triage operations
-  async getAITriageByThread(threadId: string): Promise<AITriage | undefined> {
+  async getAITriageByThread(userId: string, threadId: string): Promise<AITriage | undefined> {
     const [triage] = await db
       .select()
       .from(aiTriage)
-      .where(eq(aiTriage.threadId, threadId))
+      .leftJoin(threads, eq(aiTriage.threadId, threads.id))
+      .where(and(
+        eq(aiTriage.threadId, threadId),
+        eq(threads.userId, userId)
+      ))
       .orderBy(desc(aiTriage.createdAt))
       .limit(1);
-    return triage;
+    return triage ? triage.ai_triage : undefined;
   }
 
-  async createAITriage(triage: InsertAITriage): Promise<AITriage> {
+  async createAITriage(userId: string, triage: InsertAITriage): Promise<AITriage> {
+    // Verify the thread belongs to the user before creating AI triage
+    const thread = await this.getThread(userId, triage.threadId);
+    if (!thread) {
+      throw new Error('Thread not found or access denied');
+    }
+    
     const [newTriage] = await db.insert(aiTriage).values(triage).returning();
     return newTriage;
   }
@@ -367,10 +395,12 @@ export class DatabaseStorage implements IStorage {
     let query = db.select().from(quickReplies);
     
     if (language) {
-      query = query.where(eq(quickReplies.language, language as any));
+      return await db.select().from(quickReplies)
+        .where(eq(quickReplies.language, language as any))
+        .orderBy(quickReplies.title);
     }
     
-    return await query.orderBy(quickReplies.title);
+    return await db.select().from(quickReplies).orderBy(quickReplies.title);
   }
 
   async createQuickReply(reply: InsertQuickReply): Promise<QuickReply> {
@@ -398,10 +428,12 @@ export class DatabaseStorage implements IStorage {
     let query = db.select().from(invoices);
     
     if (customerId) {
-      query = query.where(eq(invoices.customerId, customerId));
+      return await db.select().from(invoices)
+        .where(eq(invoices.customerId, customerId))
+        .orderBy(desc(invoices.createdAt));
     }
     
-    return await query.orderBy(desc(invoices.createdAt));
+    return await db.select().from(invoices).orderBy(desc(invoices.createdAt));
   }
 
   async createInvoice(invoice: InsertInvoice): Promise<Invoice> {
@@ -425,7 +457,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   // Analytics operations
-  async getAnalytics(): Promise<{
+  async getAnalytics(userId: string): Promise<{
     totalConversations: number;
     averageResponseTime: number;
     slaCompliance: number;
@@ -433,18 +465,20 @@ export class DatabaseStorage implements IStorage {
     channelDistribution: { whatsapp: number; instagram: number; sms: number; email: number };
     languageDistribution: { en: number; hi: number; hinglish: number };
   }> {
-    // Total conversations
+    // Total conversations (user-specific)
     const [{ count: totalConversations }] = await db
       .select({ count: count() })
-      .from(threads);
+      .from(threads)
+      .where(eq(threads.userId, userId));
 
-    // Channel distribution
+    // Channel distribution (user-specific)
     const channelStats = await db
       .select({
         channel: threads.channel,
         count: count(),
       })
       .from(threads)
+      .where(eq(threads.userId, userId))
       .groupBy(threads.channel);
 
     const channelDistribution = {
@@ -458,13 +492,15 @@ export class DatabaseStorage implements IStorage {
       channelDistribution[stat.channel] = stat.count;
     });
 
-    // Sentiment distribution
+    // Sentiment distribution (user-specific)
     const sentimentStats = await db
       .select({
         sentiment: aiTriage.sentiment,
         count: count(),
       })
       .from(aiTriage)
+      .leftJoin(threads, eq(aiTriage.threadId, threads.id))
+      .where(eq(threads.userId, userId))
       .groupBy(aiTriage.sentiment);
 
     const sentimentDistribution = {
@@ -477,14 +513,17 @@ export class DatabaseStorage implements IStorage {
       sentimentDistribution[stat.sentiment] = stat.count;
     });
 
-    // Language distribution
+    // Language distribution (user-specific)
     const languageStats = await db
       .select({
         language: messages.language,
         count: count(),
       })
       .from(messages)
-      .where(sql`${messages.language} IS NOT NULL`)
+      .where(and(
+        sql`${messages.language} IS NOT NULL`,
+        eq(messages.userId, userId)
+      ))
       .groupBy(messages.language);
 
     const languageDistribution = {
@@ -548,11 +587,12 @@ export class DatabaseStorage implements IStorage {
     return customer;
   }
 
-  async getThreadByCustomerAndChannel(customerId: string, channel: string): Promise<Thread | undefined> {
+  async getThreadByCustomerAndChannel(userId: string, customerId: string, channel: string): Promise<Thread | undefined> {
     const [thread] = await db
       .select()
       .from(threads)
       .where(and(
+        eq(threads.userId, userId),
         eq(threads.customerId, customerId),
         eq(threads.channel, channel as any),
         or(

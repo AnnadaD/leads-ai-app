@@ -22,6 +22,7 @@ import {
   LogOut
 } from "lucide-react";
 import WhatsAppStatusIndicator from "@/components/whatsapp/WhatsAppStatusIndicator";
+import { Link } from 'wouter';
 
 interface TopNavigationProps {
   darkMode: boolean;
@@ -79,8 +80,10 @@ export default function TopNavigation({ darkMode, onToggleDarkMode }: TopNavigat
       </div>
 
       <div className="flex items-center space-x-4">
-        {/* WhatsApp Status */}
-        <WhatsAppStatusIndicator variant="compact" />
+        {/* WhatsApp Status - Make more prominent */}
+        <div className="flex items-center gap-2">
+          <WhatsAppStatusIndicator variant="button" />
+        </div>
         
         {/* Language Selector */}
         <DropdownMenu>
@@ -152,9 +155,19 @@ export default function TopNavigation({ darkMode, onToggleDarkMode }: TopNavigat
               <User className="w-4 h-4 mr-2" />
               Profile
             </DropdownMenuItem>
-            <DropdownMenuItem data-testid="menu-item-settings">
+            <DropdownMenuItem 
+              onClick={() => window.location.href = '/settings'}
+              data-testid="menu-item-settings"
+            >
               <Settings className="w-4 h-4 mr-2" />
               Settings
+            </DropdownMenuItem>
+            <DropdownMenuItem 
+              onClick={() => window.location.href = '/whatsapp-setup'}
+              data-testid="menu-item-whatsapp-setup"
+            >
+              <MessageSquare className="w-4 h-4 mr-2" />
+              WhatsApp Business
             </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem 

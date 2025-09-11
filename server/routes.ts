@@ -43,7 +43,7 @@ const summarizeThreadRequestSchema = z.object({
 
 import { analyzeMessage, generateReplyForIndianSMB } from "./gemini";
 import { db } from "./db";
-import { eq } from "drizzle-orm";
+import { eq, and } from "drizzle-orm";
 import { WhatsAppSender } from "./whatsapp-sender";
 
 export async function registerRoutes(app: Express): Promise<Server> {
@@ -98,8 +98,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Thread routes
-  app.get('/api/threads', isAuthenticated, async (req, res) => {
+  app.get('/api/threads', isAuthenticated, async (req: any, res) => {
     try {
+      const userId = req.user.claims.sub; // CRITICAL: Extract user ID
       const filters = {
         status: req.query.status as string,
         priority: req.query.priority as string,
@@ -113,7 +114,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         offset: req.query.offset ? parseInt(req.query.offset as string) : undefined,
       };
       
-      const threads = await storage.getThreads(filters);
+      const threads = await storage.getThreads(userId, filters);
       res.json(threads);
     } catch (error) {
       console.error("Error fetching threads:", error);
@@ -121,9 +122,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/threads/:id', isAuthenticated, async (req, res) => {
+  app.get('/api/threads/:id', isAuthenticated, async (req: any, res) => {
     try {
-      const thread = await storage.getThread(req.params.id);
+      const userId = req.user.claims.sub; // CRITICAL: Extract user ID
+      const thread = await storage.getThread(userId, req.params.id);
       if (!thread) {
         return res.status(404).json({ message: "Thread not found" });
       }
@@ -134,10 +136,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/threads', isAuthenticated, async (req, res) => {
+  app.post('/api/threads', isAuthenticated, async (req: any, res) => {
     try {
+      const userId = req.user.claims.sub; // CRITICAL: Extract user ID
       const threadData = insertThreadSchema.parse(req.body);
-      const thread = await storage.createThread(threadData);
+      const thread = await storage.createThread(userId, threadData);
       res.status(201).json(thread);
     } catch (error) {
       console.error("Error creating thread:", error);
@@ -145,9 +148,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.patch('/api/threads/:id', isAuthenticated, async (req, res) => {
+  app.patch('/api/threads/:id', isAuthenticated, async (req: any, res) => {
     try {
-      const thread = await storage.updateThread(req.params.id, req.body);
+      const userId = req.user.claims.sub; // CRITICAL: Extract user ID
+      const thread = await storage.updateThread(userId, req.params.id, req.body);
       res.json(thread);
     } catch (error) {
       console.error("Error updating thread:", error);
@@ -156,9 +160,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Message routes
-  app.get('/api/threads/:threadId/messages', isAuthenticated, async (req, res) => {
+  app.get('/api/threads/:threadId/messages', isAuthenticated, async (req: any, res) => {
     try {
-      const messages = await storage.getMessagesByThread(req.params.threadId);
+      const userId = req.user.claims.sub; // CRITICAL: Extract user ID
+      const messages = await storage.getMessagesByThread(userId, req.params.threadId);
       res.json(messages);
     } catch (error) {
       console.error("Error fetching messages:", error);
@@ -166,16 +171,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/messages', isAuthenticated, async (req, res) => {
+  app.post('/api/messages', isAuthenticated, async (req: any, res) => {
     try {
+      const userId = req.user.claims.sub; // CRITICAL: Extract user ID
       const messageData = insertMessageSchema.parse(req.body);
       console.log('\n=== MESSAGE CREATION DEBUG ===');
+      console.log('User ID:', userId);
       console.log('Message data:', JSON.stringify(messageData, null, 2));
       console.log('From:', messageData.from);
       console.log('Channel:', messageData.channel);
       console.log('Customer ID:', messageData.customerId);
       
-      const message = await storage.createMessage(messageData);
+      const message = await storage.createMessage(userId, messageData);
       
       // If this is a business message to a WhatsApp thread, send it via WhatsApp API
       if (messageData.from === 'business' && messageData.channel === 'whatsapp' && messageData.customerId) {
@@ -209,11 +216,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Message search route
-  app.get('/api/messages/search', isAuthenticated, async (req, res) => {
+  app.get('/api/messages/search', isAuthenticated, async (req: any, res) => {
     try {
+      const userId = req.user.claims.sub; // CRITICAL: Extract user ID
       const { q: query, limit } = searchMessageSchema.parse(req.query);
       
-      const results = await storage.searchMessages(query.trim(), limit);
+      const results = await storage.searchMessages(userId, query.trim(), limit);
       res.json(results);
     } catch (error) {
       if (error instanceof z.ZodError) {
@@ -228,9 +236,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // AI Triage routes
-  app.get('/api/threads/:threadId/ai-triage', isAuthenticated, async (req, res) => {
+  app.get('/api/threads/:threadId/ai-triage', isAuthenticated, async (req: any, res) => {
     try {
-      const triage = await storage.getAITriageByThread(req.params.threadId);
+      const userId = req.user.claims.sub; // CRITICAL: Extract user ID
+      const triage = await storage.getAITriageByThread(userId, req.params.threadId);
       res.json(triage);
     } catch (error) {
       console.error("Error fetching AI triage:", error);
@@ -329,9 +338,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Analytics routes
-  app.get('/api/analytics', isAuthenticated, async (req, res) => {
+  app.get('/api/analytics', isAuthenticated, async (req: any, res) => {
     try {
-      const analytics = await storage.getAnalytics();
+      const userId = req.user.claims.sub; // CRITICAL: Extract user ID
+      const analytics = await storage.getAnalytics(userId);
       res.json(analytics);
     } catch (error) {
       console.error("Error fetching analytics:", error);
@@ -381,13 +391,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/ai/summarize-thread', isAuthenticated, async (req, res) => {
+  app.post('/api/ai/summarize-thread', isAuthenticated, async (req: any, res) => {
     try {
       const { threadId } = summarizeThreadRequestSchema.parse(req.body);
       
-      // Get thread messages to summarize
-      const messages = await storage.getMessagesByThread(threadId);
-      const thread = await storage.getThread(threadId);
+      const userId = (req.user as any)?.claims?.sub; // CRITICAL: Extract user ID
+      if (!userId) {
+        return res.status(401).json({ message: "User not authenticated properly" });
+      }
+      
+      // Get thread messages to summarize (with user isolation)
+      const messages = await storage.getMessagesByThread(userId, threadId);
+      const thread = await storage.getThread(userId, threadId);
       
       if (!thread) {
         return res.status(404).json({ message: "Thread not found" });
@@ -508,6 +523,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
               const messageId = message.id;
               const timestamp = new Date(parseInt(message.timestamp) * 1000);
 
+              // CRITICAL: Find which user owns this phone number ID
+              const [whatsappConfig] = await db.select()
+                .from(whatsappConfigs)
+                .where(and(
+                  eq(whatsappConfigs.phoneNumberId, phoneNumberId),
+                  eq(whatsappConfigs.isActive, true)
+                ))
+                .limit(1);
+              
+              if (!whatsappConfig) {
+                console.error('No active WhatsApp config found for phone number ID:', phoneNumberId);
+                continue; // Skip this message if we can't find the user
+              }
+              
+              const userId = whatsappConfig.userId;
+              console.log('Processing WhatsApp message for user:', userId);
+
               // Find or create customer
               let customer = await storage.getCustomerByPhone(fromNumber);
               if (!customer) {
@@ -519,10 +551,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
                 });
               }
 
-              // Find or create thread
-              let thread = await storage.getThreadByCustomerAndChannel(customer.id, 'whatsapp');
+              // Find or create thread (with user isolation)
+              let thread = await storage.getThreadByCustomerAndChannel(userId, customer.id, 'whatsapp');
               if (!thread) {
-                thread = await storage.createThread({
+                thread = await storage.createThread(userId, {
+                  userId: userId,
                   customerId: customer.id,
                   channel: 'whatsapp',
                   subject: 'WhatsApp conversation',
@@ -531,8 +564,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
                 });
               }
 
-              // Create message
-              const newMessage = await storage.createMessage({
+              // Create message (with user isolation)
+              const newMessage = await storage.createMessage(userId, {
+                userId: userId,
                 threadId: thread.id,
                 channel: 'whatsapp',
                 from: 'customer',
@@ -546,11 +580,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
                 language: 'en'
               });
 
-              // AI analysis
+              // AI analysis (with user isolation)
               if (messageText) {
                 try {
                   const analysis = await analyzeMessage(messageText);
-                  await storage.createAITriage({
+                  await storage.createAITriage(userId, {
                     threadId: thread.id,
                     intent: analysis.intent as any,
                     sentiment: analysis.sentiment as any,
@@ -559,8 +593,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
                     keyEntities: analysis.keyEntities
                   });
 
-                  // Update thread with AI tags and priority
-                  await storage.updateThread(thread.id, {
+                  // Update thread with AI tags and priority (with user isolation)
+                  await storage.updateThread(userId, thread.id, {
                     tags: [...(thread.tags || []), ...analysis.autoTags],
                     priority: analysis.priorityScore > 80 ? 'p0' : analysis.priorityScore > 60 ? 'p1' : 'p2'
                   });
