@@ -34,10 +34,11 @@ export default function TopNavigation({ darkMode, onToggleDarkMode }: TopNavigat
   const [language, setLanguage] = useState('en');
   const [lowBandwidth, setLowBandwidth] = useState(false);
 
-  const getInitials = (firstName?: string, lastName?: string) => {
-    const first = firstName?.charAt(0) || '';
-    const last = lastName?.charAt(0) || '';
-    return (first + last).toUpperCase() || 'U';
+  const getInitials = (email?: string) => {
+    if (email) {
+      return email.charAt(0).toUpperCase();
+    }
+    return 'U';
   };
 
   const getLanguageLabel = (lang: string) => {
@@ -137,15 +138,15 @@ export default function TopNavigation({ darkMode, onToggleDarkMode }: TopNavigat
             <Button variant="ghost" className="flex items-center space-x-3 p-2" data-testid="button-user-menu">
               <div className="w-8 h-8 bg-primary-500 rounded-full flex items-center justify-center">
                 <span className="text-white text-sm font-medium">
-                  {getInitials(user?.firstName, user?.lastName)}
+                  {getInitials((user as any)?.email)}
                 </span>
               </div>
               <div className="text-sm text-left">
                 <div className="text-gray-900 dark:text-white font-medium" data-testid="text-user-name">
-                  {user?.firstName && user?.lastName ? `${user.firstName} ${user.lastName}` : 'User'}
+                  {(user as any)?.email || 'User'}
                 </div>
                 <div className="text-gray-500 dark:text-gray-400" data-testid="text-user-role">
-                  {user?.role || 'Agent'}
+                  Agent
                 </div>
               </div>
             </Button>
