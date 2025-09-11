@@ -36,6 +36,7 @@ interface PanelAProps {
 }
 
 export default function PanelA({ collapsed, onToggle, width, activeQueue = 'all', onQueueChange }: PanelAProps) {
+  const [queuesExpanded, setQueuesExpanded] = useState(true); // Queues expanded by default
   const [filtersExpanded, setFiltersExpanded] = useState(false);
   const [insightsExpanded, setInsightsExpanded] = useState(false);
 
@@ -163,34 +164,56 @@ export default function PanelA({ collapsed, onToggle, width, activeQueue = 'all'
       </div>
 
       <div className="flex-1 overflow-y-auto">
-        {/* Queues */}
-        <div className="p-2">
-          <h2 className="text-sm font-medium text-zinc-700 px-2 py-2 mb-2">Queues</h2>
-          <div className="space-y-1">
-            {queues.map((queue) => {
-              const Icon = queue.icon;
-              return (
-                <Button
-                  key={queue.id}
-                  variant={activeQueue === queue.id ? "secondary" : "ghost"}
-                  className="w-full justify-between h-9 px-2"
-                  onClick={() => onQueueChange?.(queue.id)}
-                  data-testid={`button-queue-${queue.id}`}
-                >
-                  <div className="flex items-center space-x-2">
-                    <Icon className="h-4 w-4 text-zinc-500" />
-                    <span className="text-sm">{queue.name}</span>
-                  </div>
-                  {queue.count > 0 && (
-                    <Badge variant="secondary" className="text-xs">
-                      {queue.count}
-                    </Badge>
-                  )}
-                </Button>
-              );
-            })}
-          </div>
-        </div>
+        {/* Queues - Now Collapsible */}
+        <Collapsible open={queuesExpanded} onOpenChange={setQueuesExpanded}>
+          <CollapsibleTrigger asChild>
+            <Button
+              variant="ghost"
+              className="w-full justify-between h-9 px-4 py-2"
+              data-testid="button-toggle-queues"
+            >
+              <div className="flex items-center space-x-2">
+                <Inbox className="h-4 w-4 text-zinc-500" />
+                <span className="text-sm font-medium text-zinc-700">Queues</span>
+              </div>
+              <div className="flex items-center space-x-2">
+                <Badge variant="secondary" className="text-xs">
+                  {queues.reduce((sum, q) => sum + q.count, 0)}
+                </Badge>
+                <ChevronRight className={`h-3 w-3 text-zinc-400 transition-transform duration-200 ${queuesExpanded ? 'rotate-90' : ''}`} />
+              </div>
+            </Button>
+          </CollapsibleTrigger>
+          <CollapsibleContent className="px-2 pb-2">
+            <div className="space-y-1 mt-2">
+              {queues.map((queue) => {
+                const Icon = queue.icon;
+                return (
+                  <Button
+                    key={queue.id}
+                    variant={activeQueue === queue.id ? "secondary" : "ghost"}
+                    className="w-full justify-between h-9 px-2"
+                    onClick={() => onQueueChange?.(queue.id)}
+                    data-testid={`button-queue-${queue.id}`}
+                  >
+                    <div className="flex items-center space-x-2">
+                      <Icon className="h-4 w-4 text-zinc-500" />
+                      <span className="text-sm">{queue.name}</span>
+                    </div>
+                    {queue.count > 0 && (
+                      <Badge 
+                        variant="secondary" 
+                        className="text-xs bg-blue-50 text-blue-700 hover:bg-blue-100"
+                      >
+                        {queue.count}
+                      </Badge>
+                    )}
+                  </Button>
+                );
+              })}
+            </div>
+          </CollapsibleContent>
+        </Collapsible>
 
         <Separator className="mx-4" />
 

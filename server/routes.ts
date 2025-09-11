@@ -13,6 +13,33 @@ import {
   insertWhatsappConfigSchema,
   whatsappConfigs,
 } from "@shared/schema";
+import { z } from "zod";
+
+// Validation schemas for API endpoints
+const searchMessageSchema = z.object({
+  q: z.string().min(2, "Search query must be at least 2 characters"),
+  limit: z.coerce.number().int().positive().max(100).optional().default(50),
+});
+
+const analyzeMessageRequestSchema = z.object({
+  text: z.string().min(1, "Message text is required"),
+  language: z.enum(['en', 'hi', 'hi-hi']).optional().default('en'),
+});
+
+const suggestRepliesRequestSchema = z.object({
+  messageText: z.string().min(1, "Message text is required"),
+  context: z.object({
+    customerName: z.string().optional(),
+    channel: z.string().optional(),
+    priority: z.string().optional(),
+    previousMessages: z.array(z.string()).optional(),
+  }).optional(),
+});
+
+const summarizeThreadRequestSchema = z.object({
+  threadId: z.string().uuid("Invalid thread ID format"),
+});
+
 import { analyzeMessage, generateReplyForIndianSMB } from "./gemini";
 import { db } from "./db";
 import { eq } from "drizzle-orm";
@@ -78,6 +105,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         channel: req.query.channel as string,
         assignedTo: req.query.assignedTo as string,
         language: req.query.language as string,
+        search: req.query.search as string,
         sortBy: req.query.sortBy as string, // New: 'priority_score', 'updated', 'created'
         sortOrder: req.query.sortOrder as string, // New: 'asc', 'desc'
         limit: req.query.limit ? parseInt(req.query.limit as string) : undefined,
@@ -176,6 +204,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error creating message:", error);
       res.status(400).json({ message: "Invalid message data" });
+    }
+  });
+
+  // Message search route
+  app.get('/api/messages/search', isAuthenticated, async (req, res) => {
+    try {
+      const { q: query, limit } = searchMessageSchema.parse(req.query);
+      
+      const results = await storage.searchMessages(query.trim(), limit);
+      res.json(results);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ 
+          message: "Invalid search parameters",
+          errors: error.errors 
+        });
+      }
+      console.error("Error searching messages:", error);
+      res.status(500).json({ message: "Failed to search messages" });
     }
   });
 
@@ -294,10 +341,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // AI endpoints with Gemini
   app.post('/api/ai/analyze-message', isAuthenticated, async (req, res) => {
     try {
-      const { text, language } = req.body;
+      const { text, language } = analyzeMessageRequestSchema.parse(req.body);
       const analysis = await analyzeMessage(text, language);
       res.json(analysis);
     } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ 
+          message: "Invalid request data",
+          errors: error.errors 
+        });
+      }
       console.error("Error analyzing message:", error);
       res.status(500).json({ message: "Failed to analyze message" });
     }
@@ -305,8 +358,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post('/api/ai/suggest-replies', isAuthenticated, async (req, res) => {
     try {
-      const { messageText, context } = req.body;
-      const suggestions = await generateReplyForIndianSMB(messageText, context);
+      const { messageText, context } = suggestRepliesRequestSchema.parse(req.body);
+      // Convert context object to string for the AI function
+      const contextString = context ? JSON.stringify(context) : '';
+      const suggestions = await generateReplyForIndianSMB(messageText, contextString);
       const formattedSuggestions = suggestions.map((text, index) => ({
         type: index === 0 ? 'quick' : index === 1 ? 'empathetic' : 'informative',
         text,
@@ -314,6 +369,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }));
       res.json(formattedSuggestions);
     } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ 
+          message: "Invalid request data",
+          errors: error.errors 
+        });
+      }
       console.error("Error generating suggestions:", error);
       res.status(500).json({ message: "Failed to generate suggestions" });
     }
@@ -321,22 +382,47 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post('/api/ai/summarize-thread', isAuthenticated, async (req, res) => {
     try {
-      const { threadId } = req.body;
+      const { threadId } = summarizeThreadRequestSchema.parse(req.body);
       
-      // Mock thread summary
+      // Get thread messages to summarize
+      const messages = await storage.getMessagesByThread(threadId);
+      const thread = await storage.getThread(threadId);
+      
+      if (!thread) {
+        return res.status(404).json({ message: "Thread not found" });
+      }
+      
+      if (messages.length === 0) {
+        return res.json({
+          summary: "No messages in this thread yet.",
+          keyPoints: [],
+          nextAction: "Wait for customer response",
+          sentiment: "neutral"
+        });
+      }
+      
+      // Create a simple summary based on message content
+      const messageTexts = messages.map(m => m.text || '').join(' ');
       const summary = {
-        summary: "Customer inquired about order status. Agent provided tracking information. Customer expressed satisfaction.",
+        summary: `Thread contains ${messages.length} messages. ${messageTexts.length > 200 ? messageTexts.substring(0, 200) + '...' : messageTexts}`,
         keyPoints: [
-          "Order inquiry for #12345",
-          "Status provided: Processing",
-          "Customer satisfied with response"
+          `Total messages: ${messages.length}`,
+          `Channel: ${thread.channel}`,
+          `Status: ${thread.status}`,
+          `Priority: ${thread.priority}`
         ],
-        nextAction: "Mark as resolved",
-        sentiment: "positive"
+        nextAction: thread.status === 'open' ? "Respond to customer" : "Mark as resolved",
+        sentiment: messages.length > 0 ? "neutral" : "neutral"
       };
       
       res.json(summary);
     } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ 
+          message: "Invalid request data",
+          errors: error.errors 
+        });
+      }
       console.error("Error summarizing thread:", error);
       res.status(500).json({ message: "Failed to summarize thread" });
     }

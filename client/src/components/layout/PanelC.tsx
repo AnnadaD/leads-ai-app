@@ -87,6 +87,7 @@ export default function PanelC({ selectedThreadId }: PanelCProps) {
   const [replyText, setReplyText] = useState('');
   const [summaryExpanded, setSummaryExpanded] = useState(false);
   const [showCustomerDetails, setShowCustomerDetails] = useState(false);
+  const [showSummary, setShowSummary] = useState(false);
 
   // Fetch messages for selected thread
   const { data: messages, isLoading: messagesLoading } = useQuery<Message[]>({
@@ -113,16 +114,44 @@ export default function PanelC({ selectedThreadId }: PanelCProps) {
     enabled: isAuthenticated && !!selectedThreadId,
   });
 
-  // Fetch AI suggestions
+  // Debounced AI suggestions with caching
   const { data: aiSuggestions, isLoading: aiSuggestionsLoading } = useQuery<AiSuggestion[]>({
     queryKey: ['/api/ai/suggest-replies', selectedThreadId],
+    queryFn: async () => {
+      // Add small delay to batch rapid conversation switches
+      await new Promise(resolve => setTimeout(resolve, 500));
+      const response = await fetch('/api/ai/suggest-replies', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ threadId: selectedThreadId, language: 'en' })
+      });
+      if (!response.ok) throw new Error('Failed to get AI suggestions');
+      return response.json();
+    },
     enabled: isAuthenticated && !!selectedThreadId,
+    staleTime: 5 * 60 * 1000, // Cache for 5 minutes
+    gcTime: 10 * 60 * 1000, // Keep in cache for 10 minutes
+    refetchOnWindowFocus: false,
   });
 
-  // Fetch thread summary
+  // Cached thread summary with longer cache time
   const { data: threadSummary } = useQuery<{ summary: string }>({
     queryKey: ['/api/ai/summarize-thread', selectedThreadId],
+    queryFn: async () => {
+      const response = await fetch('/api/ai/summarize-thread', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ threadId: selectedThreadId })
+      });
+      if (!response.ok) throw new Error('Failed to get thread summary');
+      return response.json();
+    },
     enabled: isAuthenticated && !!selectedThreadId,
+    staleTime: 15 * 60 * 1000, // Cache for 15 minutes (summaries change less frequently)
+    gcTime: 30 * 60 * 1000, // Keep in cache for 30 minutes
+    refetchOnWindowFocus: false,
   });
 
   // Send message mutation
@@ -182,6 +211,34 @@ export default function PanelC({ selectedThreadId }: PanelCProps) {
 
   const handleAiSuggestionClick = (suggestion: AiSuggestion) => {
     setReplyText(suggestion.text);
+  };
+  
+  // UPI template insertion handler
+  const handleInsertUPITemplate = () => {
+    const upiTemplate = `💳 *UPI Payment Link*
+
+UPI ID: merchant@upi
+Amount: ₹[AMOUNT]
+Note: Payment for Order #[ORDER_ID]
+
+🔗 Pay securely using this UPI link:
+upi://pay?pa=merchant@upi&am=[AMOUNT]&cu=INR&tn=Payment%20for%20Order%20[ORDER_ID]
+
+✅ *How to pay:*
+1. Click the UPI link above
+2. Choose your UPI app (GPay, PhonePe, Paytm, etc.)
+3. Enter your UPI PIN to complete payment
+
+For any payment issues, please contact us immediately.`;
+    
+    const currentText = replyText;
+    const newText = currentText ? `${currentText}\n\n${upiTemplate}` : upiTemplate;
+    setReplyText(newText);
+    
+    toast({
+      title: "UPI Template Added",
+      description: "UPI payment template has been inserted. Please update the amount and order ID.",
+    });
   };
 
   // Removed auto-scroll functionality to let user manually scroll
@@ -379,6 +436,32 @@ export default function PanelC({ selectedThreadId }: PanelCProps) {
           </Collapsible>
         )}
 
+        {/* Conversation Summary Button */}
+        {selectedThreadId && (
+          <div className="px-4 py-2 border-t border-zinc-200 bg-zinc-50">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setShowSummary(!showSummary)}
+              className="w-full justify-center h-8 text-xs text-zinc-600 border-zinc-300 hover:bg-zinc-100"
+              data-testid="button-conversation-summary"
+            >
+              <FileText className="h-3 w-3 mr-2" />
+              {showSummary ? 'Hide' : 'Show'} Conversation Summary
+            </Button>
+            
+            {showSummary && threadSummary && (
+              <div className="mt-3 p-3 bg-white rounded-lg border border-zinc-200 text-sm">
+                <div className="flex items-center gap-2 mb-2">
+                  <Brain className="h-4 w-4 text-blue-500" />
+                  <span className="font-medium text-zinc-700">AI Summary</span>
+                </div>
+                <p className="text-zinc-600 leading-relaxed">{threadSummary.summary}</p>
+              </div>
+            )}
+          </div>
+        )}
+        
         {/* Composer - Fixed Input Bar */}
         <div className="chat-input mobile-chat-input border-t border-zinc-200 bg-white">
         <div className="max-w-4xl mx-auto">
@@ -399,7 +482,13 @@ export default function PanelC({ selectedThreadId }: PanelCProps) {
                     <FileText className="h-3 w-3 mr-1" />
                     Templates
                   </Button>
-                  <Button variant="ghost" size="sm" className="h-8 text-xs text-zinc-500">
+                  <Button 
+                    variant="ghost" 
+                    size="sm" 
+                    className="h-8 text-xs text-zinc-500 hover:text-zinc-700 hover:bg-zinc-100" 
+                    onClick={handleInsertUPITemplate}
+                    data-testid="button-upi-template"
+                  >
                     <Banknote className="h-3 w-3 mr-1" />
                     UPI Link
                   </Button>

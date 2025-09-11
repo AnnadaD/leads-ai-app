@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
@@ -26,15 +26,56 @@ interface PanelBProps {
 export default function PanelB({ width, selectedThreadId, onThreadSelect, activeQueue = 'all' }: PanelBProps) {
   const { isAuthenticated } = useAuth();
   const [searchQuery, setSearchQuery] = useState('');
+  
+  // Debounce search query to avoid excessive API calls
+  const [debouncedSearchQuery, setDebouncedSearchQuery] = useState('');
+  
+  useEffect(() => {
+    const timeoutId = setTimeout(() => {
+      setDebouncedSearchQuery(searchQuery);
+    }, 300);
+    
+    return () => clearTimeout(timeoutId);
+  }, [searchQuery]);
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [isFilterOpen, setIsFilterOpen] = useState(false);
   const [sortBy, setSortBy] = useState('updated'); // 'updated', 'priority_score', 'created'
   const [sortOrder, setSortOrder] = useState('desc'); // 'asc', 'desc'
 
+  // Enhanced search with debouncing for better performance
   const { data: threads, isLoading } = useQuery<any[]>({
-    queryKey: ['/api/threads', sortBy, sortOrder],
-    queryFn: () => fetch(`/api/threads?sortBy=${sortBy}&sortOrder=${sortOrder}`).then(res => res.json()),
+    queryKey: ['/api/threads', sortBy, sortOrder, debouncedSearchQuery],
+    queryFn: async () => {
+      const params = new URLSearchParams();
+      params.append('sortBy', sortBy);
+      params.append('sortOrder', sortOrder);
+      if (debouncedSearchQuery.trim()) {
+        params.append('search', debouncedSearchQuery);
+      }
+      const response = await fetch(`/api/threads?${params.toString()}`, {
+        credentials: 'include'
+      });
+      return response.json();
+    },
     enabled: isAuthenticated,
+    staleTime: 30000, // 30 seconds
+    refetchOnWindowFocus: false,
+  });
+  
+  // Additional query for enhanced message content search
+  const { data: messageSearchResults } = useQuery<any[]>({
+    queryKey: ['/api/messages/search', debouncedSearchQuery],
+    queryFn: async () => {
+      if (!debouncedSearchQuery.trim()) return [];
+      const response = await fetch(`/api/messages/search?q=${encodeURIComponent(debouncedSearchQuery)}`, {
+        credentials: 'include'
+      });
+      if (!response.ok) return [];
+      return response.json();
+    },
+    enabled: isAuthenticated && debouncedSearchQuery.trim().length > 2,
+    staleTime: 30000, // 30 seconds
+    refetchOnWindowFocus: false,
   });
 
   const handleTagFilter = (tagName: string) => {
@@ -108,13 +149,40 @@ export default function PanelB({ width, selectedThreadId, onThreadSelect, active
     );
   }
 
-  // Filter threads based on search, tags, and active queue
-  const filteredThreads = threads.filter(thread => {
-    const matchesSearch = !searchQuery || 
-      thread.subject?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      thread.customer?.name?.toLowerCase().includes(searchQuery.toLowerCase());
-
-    // Enhanced tag generation for filtering
+  // Enhanced search processing with natural language support
+  const processSearchQuery = (query: string) => {
+    const lowerQuery = query.toLowerCase().trim();
+    
+    // Natural language patterns
+    const patterns = {
+      complaints: ['complaint', 'complain', 'issue', 'problem', 'unhappy', 'dissatisfied'],
+      today: ['today', 'today\'s', 'this morning', 'this afternoon'],
+      urgent: ['urgent', 'high priority', 'asap', 'emergency'],
+      payment: ['payment', 'pay', 'money', 'amount', 'bill', 'invoice'],
+      delivery: ['delivery', 'ship', 'courier', 'dispatch', 'receive']
+    };
+    
+    const queryInfo = {
+      isNaturalLanguage: false,
+      categories: [] as string[],
+      keywords: lowerQuery.split(' ').filter(w => w.length > 2)
+    };
+    
+    // Check for natural language patterns
+    Object.entries(patterns).forEach(([category, words]) => {
+      if (words.some(word => lowerQuery.includes(word))) {
+        queryInfo.isNaturalLanguage = true;
+        queryInfo.categories.push(category);
+      }
+    });
+    
+    return queryInfo;
+  };
+  
+  const searchInfo = processSearchQuery(debouncedSearchQuery);
+  
+  // Helper function to generate tags for a thread
+  const generateThreadTags = (thread: any): string[] => {
     const threadTags: string[] = [];
     
     // Language tags based on channel and content analysis
@@ -158,7 +226,55 @@ export default function PanelB({ width, selectedThreadId, onThreadSelect, active
     // Status tags
     if (thread.status === 'unassigned') threadTags.push('Unassigned');
     if (thread.unreadCount > 0) threadTags.push('Unread');
+    
+    return threadTags;
+  };
 
+  // Enhanced filtering with message content search
+  const filteredThreads = threads?.filter(thread => {
+    const queryInfo = searchInfo;
+    
+    // Search matching (only if there's a search query)
+    let searchMatch = true;
+    if (debouncedSearchQuery.trim()) {
+      // Basic text matching
+      const basicMatch = thread.subject?.toLowerCase().includes(debouncedSearchQuery.toLowerCase()) ||
+        thread.customer?.name?.toLowerCase().includes(debouncedSearchQuery.toLowerCase());
+      
+      // Natural language query matching
+      let nlMatch = false;
+      if (queryInfo.isNaturalLanguage) {
+        if (queryInfo.categories.includes('complaints')) {
+          nlMatch = thread.priority === 'p0' || thread.priority === 'p1';
+        }
+        if (queryInfo.categories.includes('today')) {
+          const today = new Date().toDateString();
+          const threadDate = new Date(thread.lastUpdated).toDateString();
+          nlMatch = nlMatch || threadDate === today;
+        }
+        if (queryInfo.categories.includes('urgent')) {
+          nlMatch = nlMatch || thread.priority === 'p0';
+        }
+        if (queryInfo.categories.includes('payment')) {
+          nlMatch = nlMatch || thread.subject?.toLowerCase().includes('payment') ||
+            thread.subject?.toLowerCase().includes('order');
+        }
+        if (queryInfo.categories.includes('delivery')) {
+          nlMatch = nlMatch || thread.subject?.toLowerCase().includes('delivery') ||
+            thread.subject?.toLowerCase().includes('ship');
+        }
+      }
+      
+      // Check if thread ID matches any message search results
+      const hasMessageMatch = messageSearchResults?.some(
+        (result: any) => result.threadId === thread.id
+      );
+      
+      searchMatch = basicMatch || hasMessageMatch || (queryInfo.isNaturalLanguage && nlMatch);
+    }
+    
+    // Tag filtering
+    const threadTags = generateThreadTags(thread);
     const matchesTags = selectedTags.length === 0 || 
       selectedTags.some(tag => threadTags.includes(tag));
 
@@ -180,7 +296,8 @@ export default function PanelB({ width, selectedThreadId, onThreadSelect, active
       }
     })();
 
-    return matchesSearch && matchesTags && matchesQueue;
+    // Combine all matching criteria properly
+    return searchMatch && matchesTags && matchesQueue;
   });
 
   return (

@@ -52,6 +52,7 @@ export interface IStorage {
     assignedTo?: string;
     tags?: string[];
     language?: string;
+    search?: string;
     sortBy?: string;
     sortOrder?: string;
     limit?: number;
@@ -64,6 +65,10 @@ export interface IStorage {
   // Message operations
   getMessagesByThread(threadId: string): Promise<Message[]>;
   createMessage(message: InsertMessage): Promise<Message>;
+  searchMessages(query: string, limit?: number): Promise<{
+    messages: Message[];
+    threads: Thread[];
+  }>;
   
   // AI Triage operations
   getAITriageByThread(threadId: string): Promise<AITriage | undefined>;
@@ -158,12 +163,13 @@ export class DatabaseStorage implements IStorage {
     assignedTo?: string;
     tags?: string[];
     language?: string;
+    search?: string;
     sortBy?: string;
     sortOrder?: string;
     limit?: number;
     offset?: number;
   }): Promise<Thread[]> {
-    // Build query with left join to AI triage for priority score sorting
+    // Build base query
     let query = db.select({
       id: threads.id,
       customerId: threads.customerId,
@@ -177,7 +183,9 @@ export class DatabaseStorage implements IStorage {
       assignedTo: threads.assignedTo,
       createdAt: threads.createdAt,
       priorityScore: aiTriage.priorityScore
-    }).from(threads).leftJoin(aiTriage, eq(threads.id, aiTriage.threadId));
+    }).from(threads)
+    .leftJoin(aiTriage, eq(threads.id, aiTriage.threadId))
+    .leftJoin(customers, eq(threads.customerId, customers.id));
     
     const conditions = [];
     
@@ -193,9 +201,19 @@ export class DatabaseStorage implements IStorage {
     if (filters?.assignedTo) {
       conditions.push(eq(threads.assignedTo, filters.assignedTo));
     }
+    if (filters?.search) {
+      // Search in thread subject and customer name
+      const searchTerm = `%${filters.search}%`;
+      conditions.push(
+        or(
+          ilike(threads.subject, searchTerm),
+          ilike(customers.name, searchTerm)
+        )
+      );
+    }
     
     if (conditions.length > 0) {
-      query = query.where(and(...conditions));
+      query = query.where(and(...conditions)) as typeof query;
     }
     
     // Apply sorting
@@ -203,34 +221,34 @@ export class DatabaseStorage implements IStorage {
     switch (filters?.sortBy) {
       case 'priority_score':
         if (sortOrder === 'asc') {
-          query = query.orderBy(aiTriage.priorityScore);
+          query = query.orderBy(aiTriage.priorityScore) as typeof query;
         } else {
-          query = query.orderBy(desc(aiTriage.priorityScore));
+          query = query.orderBy(desc(aiTriage.priorityScore)) as typeof query;
         }
         break;
       case 'created':
         if (sortOrder === 'asc') {
-          query = query.orderBy(threads.createdAt);
+          query = query.orderBy(threads.createdAt) as typeof query;
         } else {
-          query = query.orderBy(desc(threads.createdAt));
+          query = query.orderBy(desc(threads.createdAt)) as typeof query;
         }
         break;
       case 'updated':
       default:
         if (sortOrder === 'asc') {
-          query = query.orderBy(threads.lastUpdated);
+          query = query.orderBy(threads.lastUpdated) as typeof query;
         } else {
-          query = query.orderBy(desc(threads.lastUpdated));
+          query = query.orderBy(desc(threads.lastUpdated)) as typeof query;
         }
         break;
     }
     
     if (filters?.limit) {
-      query = query.limit(filters.limit);
+      query = query.limit(filters.limit) as typeof query;
     }
     
     if (filters?.offset) {
-      query = query.offset(filters.offset);
+      query = query.offset(filters.offset) as typeof query;
     }
     
     const threadsData = await query;
@@ -295,6 +313,37 @@ export class DatabaseStorage implements IStorage {
       .where(eq(threads.id, message.threadId));
     
     return newMessage;
+  }
+
+  async searchMessages(query: string, limit = 50): Promise<{
+    messages: Message[];
+    threads: Thread[];
+  }> {
+    // Search messages by text content
+    const searchTerm = `%${query}%`;
+    
+    const foundMessages = await db
+      .select()
+      .from(messages)
+      .where(ilike(messages.text, searchTerm))
+      .orderBy(desc(messages.timestamp))
+      .limit(limit);
+    
+    // Get unique thread IDs from found messages
+    const threadIds = Array.from(new Set(foundMessages.map(msg => msg.threadId)));
+    
+    // Fetch thread details for these messages
+    const foundThreads = threadIds.length > 0 
+      ? await db
+          .select()
+          .from(threads)
+          .where(sql`${threads.id} = ANY(${threadIds})`)
+      : [];
+    
+    return {
+      messages: foundMessages,
+      threads: foundThreads,
+    };
   }
 
   // AI Triage operations
@@ -400,6 +449,8 @@ export class DatabaseStorage implements IStorage {
 
     const channelDistribution = {
       whatsapp: 0,
+      instagram: 0,
+      sms: 0,
       email: 0,
     };
 
@@ -515,13 +566,6 @@ export class DatabaseStorage implements IStorage {
     return thread;
   }
 
-  async createAITriage(triageData: InsertAITriage): Promise<AITriage> {
-    const [triage] = await db
-      .insert(aiTriage)
-      .values(triageData)
-      .returning();
-    return triage;
-  }
 }
 
 export const storage = new DatabaseStorage();
