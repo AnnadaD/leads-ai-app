@@ -11,7 +11,7 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
 } from '@/components/ui/dropdown-menu';
-import { Search, X, Filter, ChevronDown } from 'lucide-react';
+import { Search, X, Filter, ChevronDown, ArrowUpDown, ArrowUp, ArrowDown } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import ConversationRow from './ConversationRow';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -28,9 +28,12 @@ export default function PanelB({ width, selectedThreadId, onThreadSelect, active
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [isFilterOpen, setIsFilterOpen] = useState(false);
+  const [sortBy, setSortBy] = useState('updated'); // 'updated', 'priority_score', 'created'
+  const [sortOrder, setSortOrder] = useState('desc'); // 'asc', 'desc'
 
   const { data: threads, isLoading } = useQuery<any[]>({
-    queryKey: ['/api/threads'],
+    queryKey: ['/api/threads', sortBy, sortOrder],
+    queryFn: () => fetch(`/api/threads?sortBy=${sortBy}&sortOrder=${sortOrder}`).then(res => res.json()),
     enabled: isAuthenticated,
   });
 
@@ -186,9 +189,58 @@ export default function PanelB({ width, selectedThreadId, onThreadSelect, active
       <div className="p-4 border-b border-zinc-100">
         <div className="flex items-center justify-between mb-3">
           <h2 className="text-lg font-semibold text-zinc-900">Conversations</h2>
-          <Badge variant="secondary" className="text-xs">
-            {filteredThreads.length}
-          </Badge>
+          <div className="flex items-center gap-2">
+            {/* Sort Dropdown */}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button 
+                  variant="ghost" 
+                  size="sm" 
+                  className="h-7 px-2 text-xs text-zinc-600"
+                  data-testid="button-sort-conversations"
+                >
+                  <ArrowUpDown className="h-3 w-3 mr-1" />
+                  Sort
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-48">
+                <DropdownMenuLabel>Sort by</DropdownMenuLabel>
+                {[
+                  { value: 'priority_score', label: 'Priority Score' },
+                  { value: 'updated', label: 'Last Updated' },
+                  { value: 'created', label: 'Created Date' }
+                ].map((option) => (
+                  <DropdownMenuCheckboxItem
+                    key={option.value}
+                    checked={sortBy === option.value}
+                    onCheckedChange={(checked) => {
+                      if (checked) {
+                        setSortBy(option.value);
+                      }
+                    }}
+                  >
+                    {option.label}
+                    {sortBy === option.value && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-4 w-4 p-0 ml-2"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setSortOrder(sortOrder === 'desc' ? 'asc' : 'desc');
+                        }}
+                      >
+                        {sortOrder === 'desc' ? <ArrowDown className="h-3 w-3" /> : <ArrowUp className="h-3 w-3" />}
+                      </Button>
+                    )}
+                  </DropdownMenuCheckboxItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+            <Badge variant="secondary" className="text-xs">
+              {filteredThreads.length}
+            </Badge>
+          </div>
         </div>
         
         {/* Search and Filter */}

@@ -52,6 +52,8 @@ export interface IStorage {
     assignedTo?: string;
     tags?: string[];
     language?: string;
+    sortBy?: string;
+    sortOrder?: string;
     limit?: number;
     offset?: number;
   }): Promise<Thread[]>;
@@ -156,10 +158,26 @@ export class DatabaseStorage implements IStorage {
     assignedTo?: string;
     tags?: string[];
     language?: string;
+    sortBy?: string;
+    sortOrder?: string;
     limit?: number;
     offset?: number;
   }): Promise<Thread[]> {
-    let query = db.select().from(threads);
+    // Build query with left join to AI triage for priority score sorting
+    let query = db.select({
+      id: threads.id,
+      customerId: threads.customerId,
+      channel: threads.channel,
+      subject: threads.subject,
+      lastUpdated: threads.lastUpdated,
+      status: threads.status,
+      priority: threads.priority,
+      tags: threads.tags,
+      unreadCount: threads.unreadCount,
+      assignedTo: threads.assignedTo,
+      createdAt: threads.createdAt,
+      priorityScore: aiTriage.priorityScore
+    }).from(threads).leftJoin(aiTriage, eq(threads.id, aiTriage.threadId));
     
     const conditions = [];
     
@@ -180,7 +198,32 @@ export class DatabaseStorage implements IStorage {
       query = query.where(and(...conditions));
     }
     
-    query = query.orderBy(desc(threads.lastUpdated));
+    // Apply sorting
+    const sortOrder = filters?.sortOrder?.toLowerCase() === 'asc' ? 'asc' : 'desc';
+    switch (filters?.sortBy) {
+      case 'priority_score':
+        if (sortOrder === 'asc') {
+          query = query.orderBy(aiTriage.priorityScore);
+        } else {
+          query = query.orderBy(desc(aiTriage.priorityScore));
+        }
+        break;
+      case 'created':
+        if (sortOrder === 'asc') {
+          query = query.orderBy(threads.createdAt);
+        } else {
+          query = query.orderBy(desc(threads.createdAt));
+        }
+        break;
+      case 'updated':
+      default:
+        if (sortOrder === 'asc') {
+          query = query.orderBy(threads.lastUpdated);
+        } else {
+          query = query.orderBy(desc(threads.lastUpdated));
+        }
+        break;
+    }
     
     if (filters?.limit) {
       query = query.limit(filters.limit);

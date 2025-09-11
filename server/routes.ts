@@ -78,6 +78,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         channel: req.query.channel as string,
         assignedTo: req.query.assignedTo as string,
         language: req.query.language as string,
+        sortBy: req.query.sortBy as string, // New: 'priority_score', 'updated', 'created'
+        sortOrder: req.query.sortOrder as string, // New: 'asc', 'desc'
         limit: req.query.limit ? parseInt(req.query.limit as string) : undefined,
         offset: req.query.offset ? parseInt(req.query.offset as string) : undefined,
       };
