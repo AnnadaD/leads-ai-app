@@ -144,8 +144,8 @@ export default function ConversationRow({ thread, isSelected = false, onClick, o
       {thread.unreadCount > 0 && (
         <div className="flex-shrink-0 mt-1">
           <Badge 
-            variant="destructive" 
-            className="h-5 w-5 p-0 text-[10px] flex items-center justify-center rounded-full"
+            variant="secondary" 
+            className="h-5 w-5 p-0 text-[10px] flex items-center justify-center rounded-full bg-blue-50 text-blue-700 border-0"
           >
             {thread.unreadCount}
           </Badge>

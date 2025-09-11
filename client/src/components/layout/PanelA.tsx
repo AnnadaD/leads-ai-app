@@ -88,8 +88,8 @@ export default function PanelA({ collapsed, onToggle, width, activeQueue = 'all'
                     <Icon className="h-4 w-4" />
                     {queue.count > 0 && (
                       <Badge 
-                        variant="destructive" 
-                        className="absolute -top-1 -right-1 h-4 w-4 p-0 text-[10px] flex items-center justify-center"
+                        variant="secondary" 
+                        className="absolute -top-1 -right-1 h-4 w-4 p-0 text-[10px] flex items-center justify-center bg-blue-50 text-blue-700 border-0"
                       >
                         {queue.count}
                       </Badge>
