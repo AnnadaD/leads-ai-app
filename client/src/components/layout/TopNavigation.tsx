@@ -52,8 +52,8 @@ export default function TopNavigation({ darkMode, onToggleDarkMode }: TopNavigat
   return (
     <header className="bg-white dark:bg-neutral-800 border-b border-gray-200 dark:border-neutral-700 px-4 py-3 flex items-center justify-between" data-testid="top-navigation">
       <div className="flex items-center space-x-4">
-        {/* Logo */}
-        <div className="flex items-center space-x-3">
+        {/* Logo - Clickable to go home */}
+        <div className="flex items-center space-x-3 cursor-pointer" onClick={() => window.location.href = '/'}>
           <div className="w-8 h-8 bg-primary-500 rounded-lg flex items-center justify-center">
             <MessageSquare className="w-5 h-5 text-white" />
           </div>

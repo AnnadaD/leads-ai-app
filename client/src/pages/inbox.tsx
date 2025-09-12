@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { useToast } from '@/hooks/use-toast';
 import { useWhatsAppStatus } from '@/hooks/useWhatsAppStatus';
+import MainLayout from '@/components/layout/MainLayout';
 import ThreeColumnLayout from '@/components/layout/ThreeColumnLayout';
 import WhatsAppOnboarding from '@/components/whatsapp/WhatsAppOnboarding';
 
@@ -43,7 +44,7 @@ export default function Inbox() {
   }, [isAuthenticated, whatsAppLoading, isWhatsAppConnected]);
 
   return (
-    <div className="app-container">
+    <MainLayout>
       {/* WhatsApp Onboarding Banner for users without WhatsApp connected */}
       {isAuthenticated && !whatsAppLoading && !isWhatsAppConnected && (
         <div className="p-4">
@@ -58,6 +59,6 @@ export default function Inbox() {
         selectedThreadId={selectedThreadId}
         onThreadSelect={setSelectedThreadId}
       />
-    </div>
+    </MainLayout>
   );
 }

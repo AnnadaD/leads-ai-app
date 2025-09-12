@@ -17,11 +17,22 @@ import WhatsAppSetup from "@/pages/whatsapp-setup";
 function Router() {
   const { isAuthenticated, isLoading } = useAuth();
 
+  // Show loading while checking authentication
+  if (isLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-neutral-900">
+        <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-blue-600"></div>
+      </div>
+    );
+  }
+
   return (
     <Switch>
-      {isLoading || !isAuthenticated ? (
-        <Route path="/" component={Landing} />
+      {!isAuthenticated ? (
+        // Only show landing page when not authenticated
+        <Route component={Landing} />
       ) : (
+        // Show protected routes only when authenticated
         <>
           <Route path="/" component={Inbox} />
           <Route path="/inbox" component={Inbox} />
@@ -31,9 +42,9 @@ function Router() {
           <Route path="/campaigns" component={Campaigns} />
           <Route path="/settings" component={Settings} />
           <Route path="/whatsapp-setup" component={WhatsAppSetup} />
+          <Route component={NotFound} />
         </>
       )}
-      <Route component={NotFound} />
     </Switch>
   );
 }
