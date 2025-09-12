@@ -12,8 +12,6 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { 
   MessageSquare, 
-  Search, 
-  Brain, 
   Wifi, 
   Moon, 
   Sun, 
@@ -60,24 +58,6 @@ export default function TopNavigation({ darkMode, onToggleDarkMode }: TopNavigat
           <h1 className="text-xl font-semibold text-gray-900 dark:text-white">CRM360</h1>
         </div>
         
-        {/* Global Search */}
-        <div className="flex-1 max-w-2xl mx-8">
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
-            <Input
-              type="text" 
-              placeholder="Search conversations, customers, or ask AI..." 
-              className="w-full pl-10 pr-12 py-2 border border-gray-300 dark:border-neutral-600 rounded-lg bg-white dark:bg-neutral-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-              data-testid="input-global-search"
-            />
-            <div className="absolute right-3 top-1/2 transform -translate-y-1/2">
-              <Badge className="bg-primary-100 dark:bg-primary-900 text-primary-700 dark:text-primary-300 hover:bg-primary-100 dark:hover:bg-primary-900">
-                <Brain className="w-3 h-3 mr-1" />
-                AI
-              </Badge>
-            </div>
-          </div>
-        </div>
       </div>
 
       <div className="flex items-center space-x-4">
