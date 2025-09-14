@@ -171,7 +171,7 @@ export class DatabaseStorage implements IStorage {
     offset?: number;
   }): Promise<Thread[]> {
     // Build base query
-    let query = db.select({
+    let query = db.selectDistinct({
       id: threads.id,
       userId: threads.userId,
       customerId: threads.customerId,
