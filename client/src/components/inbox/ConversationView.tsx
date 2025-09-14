@@ -61,7 +61,7 @@ export default function ConversationView() {
     return { text: `${4 - diffHours}h ${Math.floor(((4 - diffHours) * 60) % 60)}m`, className: 'text-green-500' };
   };
 
-  const slaInfo = formatSLATime(selectedThread.lastUpdated);
+  const slaInfo = formatSLATime(selectedThread.lastUpdated?.toString() || new Date().toISOString());
 
   return (
     <div className="flex flex-col h-full" data-testid="conversation-view">
@@ -128,7 +128,7 @@ export default function ConversationView() {
             </div>
             
             <div className="flex items-center space-x-1">
-              <PriorityPill priority={selectedThread.priority} size="sm" />
+              <PriorityPill priority={selectedThread.priority || 'p2'} size="sm" />
               <span className="text-gray-600 dark:text-gray-300 capitalize">
                 {selectedThread.priority} Priority
               </span>

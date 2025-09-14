@@ -21,9 +21,7 @@ import {
   ChevronDown, 
   ChevronUp,
   Brain,
-  FileText,
-  CreditCard,
-  Banknote
+  FileText
 } from 'lucide-react';
 import { formatDistanceToNow } from 'date-fns';
 import {
@@ -415,20 +413,6 @@ For any payment issues, please contact us immediately.`;
                   <Button variant="ghost" size="sm" className="h-8 text-xs text-zinc-500">
                     <FileText className="h-3 w-3 mr-1" />
                     Templates
-                  </Button>
-                  <Button 
-                    variant="ghost" 
-                    size="sm" 
-                    className="h-8 text-xs text-zinc-500 hover:text-zinc-700 hover:bg-zinc-100" 
-                    onClick={handleInsertUPITemplate}
-                    data-testid="button-upi-template"
-                  >
-                    <Banknote className="h-3 w-3 mr-1" />
-                    UPI Link
-                  </Button>
-                  <Button variant="ghost" size="sm" className="h-8 text-xs text-zinc-500">
-                    <CreditCard className="h-3 w-3 mr-1" />
-                    Invoice
                   </Button>
                 </div>
                 <div className="text-xs text-zinc-400">
