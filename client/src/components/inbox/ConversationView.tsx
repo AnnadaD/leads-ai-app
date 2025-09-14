@@ -11,6 +11,7 @@ import Composer from "./Composer";
 import { User, MoreVertical, ChevronUp, ChevronDown } from "lucide-react";
 import { formatDistanceToNow } from 'date-fns';
 import { groupMessagesByBurst } from "@/lib/utils/burstGrouping";
+import { POLLING_INTERVALS } from "@/lib/utils/constants";
 import type { Message, Customer } from "@shared/schema";
 
 export default function ConversationView() {
@@ -31,7 +32,7 @@ export default function ConversationView() {
     enabled: !!selectedThread?.customerId,
   });
 
-  // Fetch messages
+  // Fetch messages with polling to show real-time updates
   const { data: messages = [], isLoading: messagesLoading, refetch: refetchMessages } = useQuery({
     queryKey: ['threads', selectedThread?.id, 'messages'],
     queryFn: async () => {
@@ -43,6 +44,9 @@ export default function ConversationView() {
       return response.json();
     },
     enabled: !!selectedThread?.id,
+    refetchInterval: POLLING_INTERVALS.MESSAGES, // Poll every 5 seconds for new messages
+    staleTime: 1000, // Consider data stale after 1 second
+    refetchOnWindowFocus: true, // Refetch when user returns to tab
   });
 
   if (!selectedThread) {

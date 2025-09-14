@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import ThreadItem from "./ThreadItem";
 import { Search, RefreshCw, MoreHorizontal } from "lucide-react";
+import { POLLING_INTERVALS } from "@/lib/utils/constants";
 import type { Thread } from "@shared/schema";
 
 export default function ThreadList() {
@@ -35,6 +36,9 @@ export default function ThreadList() {
       
       return response.json();
     },
+    refetchInterval: POLLING_INTERVALS.THREADS, // Poll every 30 seconds
+    staleTime: 5000, // Consider data stale after 5 seconds
+    refetchOnWindowFocus: true, // Refetch when user returns to tab
   });
 
   const filteredThreads = threads?.filter((thread: Thread) => {
