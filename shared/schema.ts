@@ -126,16 +126,6 @@ export const inventoryItems = pgTable("inventory_items", {
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
-// Invoices table
-export const invoices = pgTable("invoices", {
-  id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
-  orderId: varchar("order_id").notNull(),
-  customerId: uuid("customer_id").references(() => customers.id).notNull(),
-  gstNo: varchar("gst_no"),
-  amount: integer("amount").notNull(),
-  pdfUrl: varchar("pdf_url"),
-  createdAt: timestamp("created_at").defaultNow(),
-});
 
 // WhatsApp Business configuration table
 export const whatsappConfigs = pgTable("whatsapp_configs", {
@@ -225,8 +215,6 @@ export type QuickReply = typeof quickReplies.$inferSelect;
 export type InsertInventoryItem = typeof inventoryItems.$inferInsert;
 export type InventoryItem = typeof inventoryItems.$inferSelect;
 
-export type InsertInvoice = typeof invoices.$inferInsert;
-export type Invoice = typeof invoices.$inferSelect;
 
 export type InsertWhatsappConfig = typeof whatsappConfigs.$inferInsert;
 export type WhatsappConfig = typeof whatsappConfigs.$inferSelect;
@@ -290,13 +278,6 @@ export const insertInventoryItemSchema = createInsertSchema(inventoryItems).pick
   stock: true,
 });
 
-export const insertInvoiceSchema = createInsertSchema(invoices).pick({
-  orderId: true,
-  customerId: true,
-  gstNo: true,
-  amount: true,
-  pdfUrl: true,
-});
 
 export const insertWhatsappConfigSchema = createInsertSchema(whatsappConfigs).pick({
   userId: true,

@@ -8,7 +8,6 @@ import {
   insertMessageSchema,
   insertQuickReplySchema,
   insertInventoryItemSchema,
-  insertInvoiceSchema,
   insertCampaignSchema,
   insertWhatsappConfigSchema,
   whatsappConfigs,
@@ -294,28 +293,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Invoice routes
-  app.get('/api/invoices', isAuthenticated, async (req, res) => {
-    try {
-      const customerId = req.query.customerId as string;
-      const invoices = await storage.getInvoices(customerId);
-      res.json(invoices);
-    } catch (error) {
-      console.error("Error fetching invoices:", error);
-      res.status(500).json({ message: "Failed to fetch invoices" });
-    }
-  });
-
-  app.post('/api/invoices', isAuthenticated, async (req, res) => {
-    try {
-      const invoiceData = insertInvoiceSchema.parse(req.body);
-      const invoice = await storage.createInvoice(invoiceData);
-      res.status(201).json(invoice);
-    } catch (error) {
-      console.error("Error creating invoice:", error);
-      res.status(400).json({ message: "Invalid invoice data" });
-    }
-  });
 
   // Campaign routes
   app.get('/api/campaigns', isAuthenticated, async (req, res) => {

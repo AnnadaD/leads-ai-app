@@ -7,7 +7,6 @@ import {
   aiSummaries,
   quickReplies,
   inventoryItems,
-  invoices,
   campaigns,
   whatsappConfigs,
   type User,
@@ -26,8 +25,6 @@ import {
   type InsertQuickReply,
   type InventoryItem,
   type InsertInventoryItem,
-  type Invoice,
-  type InsertInvoice,
   type Campaign,
   type InsertCampaign,
   type WhatsappConfig,
@@ -90,9 +87,6 @@ export interface IStorage {
   getInventoryItem(id: string): Promise<InventoryItem | undefined>;
   createInventoryItem(item: InsertInventoryItem): Promise<InventoryItem>;
   
-  // Invoice operations
-  getInvoices(customerId?: string): Promise<Invoice[]>;
-  createInvoice(invoice: InsertInvoice): Promise<Invoice>;
   
   // Campaign operations
   getCampaigns(): Promise<Campaign[]>;
@@ -473,23 +467,6 @@ export class DatabaseStorage implements IStorage {
     return newItem;
   }
 
-  // Invoice operations
-  async getInvoices(customerId?: string): Promise<Invoice[]> {
-    let query = db.select().from(invoices);
-    
-    if (customerId) {
-      return await db.select().from(invoices)
-        .where(eq(invoices.customerId, customerId))
-        .orderBy(desc(invoices.createdAt));
-    }
-    
-    return await db.select().from(invoices).orderBy(desc(invoices.createdAt));
-  }
-
-  async createInvoice(invoice: InsertInvoice): Promise<Invoice> {
-    const [newInvoice] = await db.insert(invoices).values(invoice).returning();
-    return newInvoice;
-  }
 
   // Campaign operations
   async getCampaigns(): Promise<Campaign[]> {
