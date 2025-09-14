@@ -506,9 +506,9 @@ export default function PanelB({ width, selectedThreadId, onThreadSelect, active
       {/* Conversation List */}
       <div className="flex-1 overflow-y-auto p-2">
         <div className="space-y-1">
-          {filteredThreads.map((thread) => (
+          {filteredThreads.map((thread, index) => (
             <ConversationRow 
-              key={thread.id} 
+              key={`${thread.id}-${index}`}
               thread={thread} 
               isSelected={selectedThreadId === thread.id}
               onClick={() => onThreadSelect?.(thread.id)}

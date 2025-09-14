@@ -4,6 +4,7 @@ import {
   threads,
   messages,
   aiTriage,
+  aiSummaries,
   quickReplies,
   inventoryItems,
   invoices,
@@ -19,6 +20,8 @@ import {
   type InsertMessage,
   type AITriage,
   type InsertAITriage,
+  type AISummary,
+  type InsertAISummary,
   type QuickReply,
   type InsertQuickReply,
   type InventoryItem,
@@ -73,6 +76,10 @@ export interface IStorage {
   // AI Triage operations
   getAITriageByThread(userId: string, threadId: string): Promise<AITriage | undefined>;
   createAITriage(userId: string, triage: InsertAITriage): Promise<AITriage>;
+  
+  // AI Summary operations - for caching LLM responses
+  getAISummaryByThread(userId: string, threadId: string): Promise<AISummary | undefined>;
+  createOrUpdateAISummary(userId: string, summary: InsertAISummary): Promise<AISummary>;
   
   // Quick Reply operations
   getQuickReplies(language?: string): Promise<QuickReply[]>;
@@ -388,6 +395,49 @@ export class DatabaseStorage implements IStorage {
     
     const [newTriage] = await db.insert(aiTriage).values(triage).returning();
     return newTriage;
+  }
+
+  // AI Summary operations - for caching LLM responses
+  async getAISummaryByThread(userId: string, threadId: string): Promise<AISummary | undefined> {
+    const [summary] = await db
+      .select()
+      .from(aiSummaries)
+      .leftJoin(threads, eq(aiSummaries.threadId, threads.id))
+      .where(and(
+        eq(aiSummaries.threadId, threadId),
+        eq(threads.userId, userId)
+      ))
+      .orderBy(desc(aiSummaries.updatedAt))
+      .limit(1);
+    return summary ? summary.ai_summaries : undefined;
+  }
+
+  async createOrUpdateAISummary(userId: string, summary: InsertAISummary): Promise<AISummary> {
+    // Verify the thread belongs to the user
+    const thread = await this.getThread(userId, summary.threadId!);
+    if (!thread) {
+      throw new Error('Thread not found or access denied');
+    }
+
+    // Use atomic upsert to prevent race conditions at scale
+    const [result] = await db
+      .insert(aiSummaries)
+      .values({ ...summary, updatedAt: new Date() })
+      .onConflictDoUpdate({
+        target: [aiSummaries.userId, aiSummaries.threadId],
+        set: {
+          summary: summary.summary,
+          keyPoints: summary.keyPoints,
+          nextAction: summary.nextAction,
+          sentiment: summary.sentiment,
+          messageCount: summary.messageCount,
+          lastMessageAt: summary.lastMessageAt,
+          updatedAt: new Date(),
+        }
+      })
+      .returning();
+    
+    return result;
   }
 
   // Quick Reply operations

@@ -69,13 +69,14 @@ export default function ThreeColumnLayout({ selectedThreadId, onThreadSelect }: 
 
   // Auto-collapse Panel A when conversation is selected
   useEffect(() => {
-    if (selectedThreadId && screenSize !== 'mobile') {
+    // Only auto-collapse if user hasn't manually interacted with panel
+    if (selectedThreadId && screenSize !== 'mobile' && !autoCollapsed) {
       if (!panelACollapsed) {
         setAutoCollapsed(true);
         setPanelACollapsed(true);
       }
     }
-  }, [selectedThreadId, screenSize, panelACollapsed]);
+  }, [selectedThreadId, screenSize, panelACollapsed, autoCollapsed]);
 
   // Handle back navigation on mobile
   const handleMobileBack = () => {
@@ -107,7 +108,7 @@ export default function ThreeColumnLayout({ selectedThreadId, onThreadSelect }: 
 
   const togglePanelA = () => {
     setPanelACollapsed(!panelACollapsed);
-    setAutoCollapsed(false);
+    setAutoCollapsed(false); // User manually toggled, disable auto-collapse
   };
 
   // Panel width constraints - responsive for better screen fit

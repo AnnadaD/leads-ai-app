@@ -152,6 +152,28 @@ export const whatsappConfigs = pgTable("whatsapp_configs", {
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
+// AI Summary table for caching LLM-generated summaries
+export const aiSummaries = pgTable("ai_summaries", {
+  id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
+  threadId: uuid("thread_id").references(() => threads.id, { onDelete: 'cascade' }),
+  userId: varchar("user_id").references(() => users.id).notNull(),
+  summary: text("summary").notNull(),
+  keyPoints: text("key_points").array().default(sql`'{}'::text[]`),
+  nextAction: varchar("next_action"),
+  sentiment: varchar("sentiment"),
+  messageCount: integer("message_count").default(0),
+  lastMessageAt: timestamp("last_message_at"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+}, (table) => ({
+  // Unique constraint: one summary per user-thread pair
+  uniqueUserThread: index("unique_user_thread_summary").on(table.userId, table.threadId),
+  // Indexes for scalability with 1000s of users
+  threadIdIdx: index("ai_summaries_thread_id_idx").on(table.threadId),
+  userIdIdx: index("ai_summaries_user_id_idx").on(table.userId),
+  updatedAtIdx: index("ai_summaries_updated_at_idx").on(table.updatedAt),
+}));
+
 // Campaigns table
 export const campaigns = pgTable("campaigns", {
   id: uuid("id").primaryKey().default(sql`gen_random_uuid()`),
@@ -193,6 +215,9 @@ export type Message = typeof messages.$inferSelect;
 
 export type InsertAITriage = typeof aiTriage.$inferInsert;
 export type AITriage = typeof aiTriage.$inferSelect;
+
+export type InsertAISummary = typeof aiSummaries.$inferInsert;
+export type AISummary = typeof aiSummaries.$inferSelect;
 
 export type InsertQuickReply = typeof quickReplies.$inferInsert;
 export type QuickReply = typeof quickReplies.$inferSelect;

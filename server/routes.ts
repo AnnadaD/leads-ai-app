@@ -41,7 +41,7 @@ const summarizeThreadRequestSchema = z.object({
   threadId: z.string().uuid("Invalid thread ID format"),
 });
 
-import { analyzeMessage, generateReplyForIndianSMB } from "./gemini";
+import { analyzeMessage, generateReplyForIndianSMB, summarizeThread } from "./gemini";
 import { db } from "./db";
 import { eq, and } from "drizzle-orm";
 import { WhatsAppSender } from "./whatsapp-sender";
@@ -419,19 +419,57 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
       }
       
-      // Create a simple summary based on message content
-      const messageTexts = messages.map(m => m.text || '').join(' ');
-      const summary = {
-        summary: `Thread contains ${messages.length} messages. ${messageTexts.length > 200 ? messageTexts.substring(0, 200) + '...' : messageTexts}`,
-        keyPoints: [
-          `Total messages: ${messages.length}`,
-          `Channel: ${thread.channel}`,
-          `Status: ${thread.status}`,
-          `Priority: ${thread.priority}`
-        ],
-        nextAction: thread.status === 'open' ? "Respond to customer" : "Mark as resolved",
-        sentiment: messages.length > 0 ? "neutral" : "neutral"
-      };
+      // Check for cached AI summary first (optimize for 1000s of users)
+      let existingSummary = await storage.getAISummaryByThread(userId, threadId);
+      
+      // Calculate current thread state for cache validation
+      const currentMessageCount = messages.length;
+      const currentLastMessageAt = messages.length > 0 ? new Date(messages[messages.length - 1].timestamp) : null;
+      
+      // Determine if we need to regenerate (proper cache validation)
+      const shouldRegenerate = !existingSummary || 
+        existingSummary.messageCount !== currentMessageCount ||
+        (currentLastMessageAt && (!existingSummary.lastMessageAt || 
+         new Date(existingSummary.lastMessageAt) < currentLastMessageAt));
+      
+      let summary;
+      if (shouldRegenerate) {
+        // Generate new summary using real Gemini LLM
+        console.log(`Generating fresh AI summary for thread ${threadId} (${messages.length} messages)`);
+        const llmSummary = await summarizeThread(messages, thread);
+        
+        // Cache the summary in database to minimize future LLM calls
+        const summaryData = {
+          threadId,
+          userId,
+          summary: llmSummary.summary,
+          keyPoints: llmSummary.keyPoints,
+          nextAction: llmSummary.nextAction,
+          sentiment: llmSummary.sentiment,
+          messageCount: currentMessageCount,
+          lastMessageAt: currentLastMessageAt || new Date(),
+        };
+        
+        await storage.createOrUpdateAISummary(userId, summaryData);
+        
+        summary = {
+          summary: llmSummary.summary,
+          keyPoints: llmSummary.keyPoints,
+          nextAction: llmSummary.nextAction,
+          sentiment: llmSummary.sentiment,
+          riskLevel: llmSummary.riskLevel,
+          customerSatisfaction: llmSummary.customerSatisfaction
+        };
+      } else {
+        // Use cached summary (performance optimization)
+        console.log(`Using cached AI summary for thread ${threadId}`);
+        summary = {
+          summary: existingSummary.summary,
+          keyPoints: existingSummary.keyPoints || [],
+          nextAction: existingSummary.nextAction || "Continue conversation",
+          sentiment: existingSummary.sentiment || "neutral"
+        };
+      }
       
       res.json(summary);
     } catch (error) {
