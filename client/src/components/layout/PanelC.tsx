@@ -103,7 +103,7 @@ export default function PanelC({ selectedThreadId }: PanelCProps) {
 
   // Fetch threads to get the selected one
   const { data: threads } = useQuery<Thread[]>({
-    queryKey: ['threads'],
+    queryKey: ['/api/threads'],
     enabled: isAuthenticated,
   });
 
@@ -138,20 +138,37 @@ export default function PanelC({ selectedThreadId }: PanelCProps) {
 
   // Debounced AI suggestions with caching
   const { data: aiSuggestions, isLoading: aiSuggestionsLoading } = useQuery<AiSuggestion[]>({
-    queryKey: ['/api/ai/suggest-replies', selectedThreadId],
+    queryKey: ['/api/ai/suggest-replies', selectedThreadId, messages?.length],
     queryFn: async () => {
+      if (!messages || messages.length === 0) return [];
+      
+      // Get the latest customer message to suggest replies for
+      const latestCustomerMessage = messages
+        .filter(m => m.from === 'customer')
+        .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())[0];
+      
+      if (!latestCustomerMessage?.text) return [];
+      
       // Add small delay to batch rapid conversation switches
       await new Promise(resolve => setTimeout(resolve, 500));
+      
       const response = await fetch('/api/ai/suggest-replies', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
-        body: JSON.stringify({ threadId: selectedThreadId, language: 'en' })
+        body: JSON.stringify({ 
+          messageText: latestCustomerMessage.text,
+          context: {
+            customerName: customer?.name,
+            channel: selectedThread?.channel,
+            priority: aiTriage?.priority
+          }
+        })
       });
       if (!response.ok) throw new Error('Failed to get AI suggestions');
       return response.json();
     },
-    enabled: isAuthenticated && !!selectedThreadId,
+    enabled: isAuthenticated && !!selectedThreadId && !!messages && messages.length > 0,
     staleTime: 5 * 60 * 1000, // Cache for 5 minutes
     gcTime: 10 * 60 * 1000, // Keep in cache for 10 minutes
     refetchOnWindowFocus: false,
@@ -190,7 +207,7 @@ export default function PanelC({ selectedThreadId }: PanelCProps) {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['threads', selectedThreadId, 'messages'] });
-      queryClient.invalidateQueries({ queryKey: ['threads'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/threads'] });
       setReplyText('');
       toast({
         title: "Message sent",

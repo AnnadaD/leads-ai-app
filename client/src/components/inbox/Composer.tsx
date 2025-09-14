@@ -68,7 +68,7 @@ export default function Composer({ threadId, customerId, channel, onMessageSent 
       });
       
       // Invalidate related queries to update UI immediately
-      queryClient.invalidateQueries({ queryKey: ['threads'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/threads'] });
       queryClient.invalidateQueries({ queryKey: ['threads', threadId, 'messages'] });
     },
     onError: (error) => {
