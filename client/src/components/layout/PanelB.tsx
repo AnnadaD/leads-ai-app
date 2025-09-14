@@ -44,7 +44,7 @@ export default function PanelB({ width, selectedThreadId, onThreadSelect, active
 
   // Enhanced search with debouncing for better performance
   const { data: threads, isLoading } = useQuery<any[]>({
-    queryKey: ['threads', sortBy, sortOrder, debouncedSearchQuery, activeQueue], // Include activeQueue in key
+    queryKey: ['threads'], // Standardized key
     queryFn: async () => {
       const params = new URLSearchParams();
       params.append('sortBy', sortBy);
@@ -65,7 +65,7 @@ export default function PanelB({ width, selectedThreadId, onThreadSelect, active
   
   // Additional query for enhanced message content search
   const { data: messageSearchResults } = useQuery<any[]>({
-    queryKey: ['/api/messages/search', debouncedSearchQuery],
+    queryKey: ['messages', 'search', debouncedSearchQuery],
     queryFn: async () => {
       if (!debouncedSearchQuery.trim()) return [];
       const response = await fetch(`/api/messages/search?q=${encodeURIComponent(debouncedSearchQuery)}`, {
