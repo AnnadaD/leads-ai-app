@@ -23,7 +23,12 @@ import {
   Workflow,
   CreditCard,
   HelpCircle,
-  ExternalLink
+  ExternalLink,
+  Plus,
+  Edit2,
+  Trash2,
+  Info,
+  LayoutTemplate
 } from "lucide-react";
 import { Link } from "wouter";
 import WhatsAppStatusIndicator from "@/components/whatsapp/WhatsAppStatusIndicator";
@@ -92,9 +97,9 @@ export default function Settings() {
               <Zap className="w-4 h-4" />
               <span className="hidden sm:inline">AI</span>
             </TabsTrigger>
-            <TabsTrigger value="billing" className="flex items-center space-x-2">
-              <CreditCard className="w-4 h-4" />
-              <span className="hidden sm:inline">Billing</span>
+            <TabsTrigger value="templates" className="flex items-center space-x-2">
+              <LayoutTemplate className="w-4 h-4" />
+              <span className="hidden sm:inline">Templates</span>
             </TabsTrigger>
             <TabsTrigger value="security" className="flex items-center space-x-2">
               <Shield className="w-4 h-4" />
@@ -394,51 +399,56 @@ export default function Settings() {
             </Card>
           </TabsContent>
 
-          {/* Billing Settings */}
-          <TabsContent value="billing" className="space-y-6">
-            <Card data-testid="card-billing-settings">
+          {/* Template Management */}
+          <TabsContent value="templates" className="space-y-6">
+            <Card data-testid="card-template-settings">
               <CardHeader>
-                <CardTitle>Billing & Usage</CardTitle>
+                <CardTitle>Quick Reply Templates</CardTitle>
+                <p className="text-sm text-gray-600 dark:text-gray-400">Manage your quick reply templates for faster customer responses</p>
               </CardHeader>
               <CardContent className="space-y-6">
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                  <div className="p-4 border rounded-lg">
-                    <h3 className="font-medium mb-2">Current Plan</h3>
-                    <p className="text-2xl font-bold text-primary-600 dark:text-primary-400">Pro</p>
-                    <p className="text-sm text-gray-600 dark:text-gray-400">₹2,999/month</p>
-                  </div>
-                  <div className="p-4 border rounded-lg">
-                    <h3 className="font-medium mb-2">Messages This Month</h3>
-                    <p className="text-2xl font-bold">12,458</p>
-                    <p className="text-sm text-gray-600 dark:text-gray-400">of 50,000 limit</p>
-                  </div>
-                  <div className="p-4 border rounded-lg">
-                    <h3 className="font-medium mb-2">AI Credits Used</h3>
-                    <p className="text-2xl font-bold">3,245</p>
-                    <p className="text-sm text-gray-600 dark:text-gray-400">of 10,000 credits</p>
-                  </div>
+                <div className="flex justify-between items-center">
+                  <h3 className="font-medium">Your Templates</h3>
+                  <Button size="sm" data-testid="button-add-template">
+                    <Plus className="w-4 h-4 mr-2" />
+                    Add Template
+                  </Button>
                 </div>
-
-                <div className="space-y-4">
-                  <h3 className="font-medium">Recent Invoices</h3>
+                
+                <div className="space-y-3">
                   {[
-                    { date: '2024-01-01', amount: '₹2,999', status: 'Paid' },
-                    { date: '2023-12-01', amount: '₹2,999', status: 'Paid' },
-                    { date: '2023-11-01', amount: '₹2,999', status: 'Paid' }
-                  ].map((invoice, index) => (
-                    <div key={index} className="flex items-center justify-between p-4 border rounded-lg">
-                      <div>
-                        <p className="font-medium">{invoice.date}</p>
-                        <p className="text-sm text-gray-600 dark:text-gray-400">{invoice.amount}</p>
+                    { title: 'Welcome Message', template: 'Hello! Thanks for reaching out. How can I help you today?', language: 'en' },
+                    { title: 'Order Status', template: 'Hi! I\'ll check your order status right away. Can you please share your order number?', language: 'en' },
+                    { title: 'Thank You', template: 'Thank you for your business! We appreciate your trust in us. 🙏', language: 'en' }
+                  ].map((template, index) => (
+                    <div key={index} className="flex items-start justify-between p-4 border rounded-lg hover:bg-gray-50 dark:hover:bg-gray-800">
+                      <div className="flex-1">
+                        <div className="flex items-center gap-2 mb-1">
+                          <h4 className="font-medium text-sm">{template.title}</h4>
+                          <Badge variant="outline" className="text-xs">{template.language}</Badge>
+                        </div>
+                        <p className="text-sm text-gray-600 dark:text-gray-400 line-clamp-2">{template.template}</p>
                       </div>
-                      <Badge variant="default">{invoice.status}</Badge>
+                      <div className="flex gap-2 ml-4">
+                        <Button variant="ghost" size="sm" data-testid={`button-edit-template-${index}`}>
+                          <Edit2 className="w-3 h-3" />
+                        </Button>
+                        <Button variant="ghost" size="sm" data-testid={`button-delete-template-${index}`}>
+                          <Trash2 className="w-3 h-3" />
+                        </Button>
+                      </div>
                     </div>
                   ))}
                 </div>
-
-                <div className="flex space-x-4">
-                  <Button data-testid="button-upgrade-plan">Upgrade Plan</Button>
-                  <Button variant="outline" data-testid="button-download-invoice">Download Invoice</Button>
+                
+                <div className="p-4 bg-blue-50 dark:bg-blue-900/20 rounded-lg">
+                  <div className="flex items-start gap-3">
+                    <Info className="w-5 h-5 text-blue-500 mt-0.5" />
+                    <div>
+                      <h4 className="font-medium text-blue-900 dark:text-blue-100 text-sm mb-1">How to use templates</h4>
+                      <p className="text-sm text-blue-800 dark:text-blue-200">Click the Templates button in the message composer to quickly insert these pre-written responses. Templates support multiple languages.</p>
+                    </div>
+                  </div>
                 </div>
               </CardContent>
             </Card>

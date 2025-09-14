@@ -392,75 +392,9 @@ For any payment issues, please contact us immediately.`;
           </div>
         )}
 
-        {/* Thread Summary Drawer */}
-        {threadSummary && (
-          <Collapsible open={summaryExpanded} onOpenChange={setSummaryExpanded}>
-            <div className="border-t border-zinc-200 bg-white">
-              <CollapsibleTrigger asChild>
-                <Button
-                  variant="ghost"
-                  className="w-full justify-between p-4 h-auto font-normal"
-                  data-testid="button-toggle-summary"
-                >
-                  <div className="flex items-center gap-2">
-                    <Brain className="h-4 w-4 text-zinc-500" />
-                    <span className="text-sm font-medium text-zinc-700">Thread Summary</span>
-                  </div>
-                  {summaryExpanded ? (
-                    <ChevronUp className="h-4 w-4 text-zinc-500" />
-                  ) : (
-                    <ChevronDown className="h-4 w-4 text-zinc-500" />
-                  )}
-                </Button>
-              </CollapsibleTrigger>
-              <CollapsibleContent className="px-4 pb-4">
-                <Card className="shadow-sm">
-                  <CardContent className="p-4">
-                    <p className="text-sm text-zinc-700 mb-4 leading-relaxed">
-                      {threadSummary.summary}
-                    </p>
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <Button size="sm" variant="outline" className="h-8">
-                        <Copy className="h-3 w-3 mr-1" />
-                        Copy Summary
-                      </Button>
-                      <Button size="sm" className="h-8">
-                        <CheckCircle className="h-3 w-3 mr-1" />
-                        Mark Resolved
-                      </Button>
-                    </div>
-                  </CardContent>
-                </Card>
-              </CollapsibleContent>
-            </div>
-          </Collapsible>
-        )}
+        {/* Thread Summary removed - now only in AI side panel */}
 
-        {/* Conversation Summary Button */}
-        {selectedThreadId && (
-          <div className="px-4 py-2 border-t border-zinc-200 bg-zinc-50">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setShowSummary(!showSummary)}
-              className="w-full justify-center h-8 text-xs text-zinc-600 border-zinc-300 hover:bg-zinc-100"
-              data-testid="button-conversation-summary"
-            >
-              <FileText className="h-3 w-3 mr-2" />
-              {showSummary ? 'Hide' : 'Show'} Conversation Summary
-            </Button>
-            
-            {showSummary && threadSummary && (
-              <div className="mt-3 p-3 bg-white rounded-lg border border-zinc-200 text-sm">
-                <div className="flex items-center gap-2 mb-2">
-                  <Brain className="h-4 w-4 text-blue-500" />
-                  <span className="font-medium text-zinc-700">AI Summary</span>
-                </div>
-                <p className="text-zinc-600 leading-relaxed">{threadSummary.summary}</p>
-              </div>
-            )}
-          </div>
-        )}
+        {/* Conversation Summary removed - now only in AI side panel */}
         
         {/* Composer - Fixed Input Bar */}
         <div className="chat-input mobile-chat-input border-t border-zinc-200 bg-white">

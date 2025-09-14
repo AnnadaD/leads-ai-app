@@ -165,16 +165,7 @@ export default function Composer({ threadId, customerId, channel, onMessageSent 
           UPI Link
         </Button>
 
-        <Button 
-          variant="outline" 
-          size="sm"
-          onClick={createInvoice}
-          className="bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-800 hover:bg-blue-100 dark:hover:bg-blue-900/30"
-          data-testid="button-create-invoice"
-        >
-          <FileText className="w-4 h-4 mr-1" />
-          Invoice
-        </Button>
+        {/* Invoice functionality removed */}
       </div>
 
       {/* Templates Dropdown */}
