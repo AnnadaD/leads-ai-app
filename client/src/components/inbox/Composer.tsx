@@ -67,8 +67,9 @@ export default function Composer({ threadId, customerId, channel, onMessageSent 
         description: "Your message has been delivered successfully.",
       });
       
-      // Invalidate related queries
+      // Invalidate related queries to update UI immediately
       queryClient.invalidateQueries({ queryKey: ['threads'] });
+      queryClient.invalidateQueries({ queryKey: ['threads', threadId, 'messages'] });
     },
     onError: (error) => {
       toast({
