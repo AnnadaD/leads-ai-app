@@ -90,6 +90,14 @@ export default function PanelC({ selectedThreadId }: PanelCProps) {
   // Fetch messages for selected thread
   const { data: messages, isLoading: messagesLoading } = useQuery<Message[]>({
     queryKey: ['threads', selectedThreadId, 'messages'],
+    queryFn: async () => {
+      if (!selectedThreadId) return [];
+      const response = await fetch(`/api/threads/${selectedThreadId}/messages`, {
+        credentials: 'include',
+      });
+      if (!response.ok) throw new Error('Failed to fetch messages');
+      return response.json();
+    },
     enabled: isAuthenticated && !!selectedThreadId,
   });
 
@@ -103,12 +111,28 @@ export default function PanelC({ selectedThreadId }: PanelCProps) {
   const selectedThread = threads?.find(t => t.id === selectedThreadId);
   const { data: customer } = useQuery<Customer>({
     queryKey: ['/api/customers', selectedThread?.customerId],
+    queryFn: async () => {
+      if (!selectedThread?.customerId) return null;
+      const response = await fetch(`/api/customers/${selectedThread.customerId}`, {
+        credentials: 'include',
+      });
+      if (!response.ok) throw new Error('Failed to fetch customer');
+      return response.json();
+    },
     enabled: isAuthenticated && !!selectedThread?.customerId,
   });
 
   // Fetch AI triage for selected thread
   const { data: aiTriage } = useQuery<AiTriage>({
     queryKey: ['threads', selectedThreadId, 'ai-triage'],
+    queryFn: async () => {
+      if (!selectedThreadId) return null;
+      const response = await fetch(`/api/threads/${selectedThreadId}/ai-triage`, {
+        credentials: 'include',
+      });
+      if (!response.ok) throw new Error('Failed to fetch AI triage');
+      return response.json();
+    },
     enabled: isAuthenticated && !!selectedThreadId,
   });
 
