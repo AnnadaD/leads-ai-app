@@ -424,13 +424,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // Calculate current thread state for cache validation
       const currentMessageCount = messages.length;
-      const currentLastMessageAt = messages.length > 0 ? new Date(messages[messages.length - 1].timestamp) : null;
+      const lastMsg = messages.at(-1);
+      const currentLastMessageAt = (lastMsg?.timestamp || lastMsg?.createdAt || thread.lastUpdated) as Date;
       
       // Determine if we need to regenerate (proper cache validation)
+      const existingLast = existingSummary?.lastMessageAt ? new Date(existingSummary.lastMessageAt) : null;
       const shouldRegenerate = !existingSummary || 
         existingSummary.messageCount !== currentMessageCount ||
-        (currentLastMessageAt && (!existingSummary.lastMessageAt || 
-         new Date(existingSummary.lastMessageAt) < currentLastMessageAt));
+        (existingLast ? existingLast < currentLastMessageAt : true);
       
       let summary;
       if (shouldRegenerate) {
@@ -447,7 +448,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           nextAction: llmSummary.nextAction,
           sentiment: llmSummary.sentiment,
           messageCount: currentMessageCount,
-          lastMessageAt: currentLastMessageAt || new Date(),
+          lastMessageAt: currentLastMessageAt,
         };
         
         await storage.createOrUpdateAISummary(userId, summaryData);
