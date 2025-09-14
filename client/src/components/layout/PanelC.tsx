@@ -91,13 +91,13 @@ export default function PanelC({ selectedThreadId }: PanelCProps) {
 
   // Fetch messages for selected thread
   const { data: messages, isLoading: messagesLoading } = useQuery<Message[]>({
-    queryKey: ['/api/threads', selectedThreadId, 'messages'],
+    queryKey: ['threads', selectedThreadId, 'messages'],
     enabled: isAuthenticated && !!selectedThreadId,
   });
 
   // Fetch threads to get the selected one
   const { data: threads } = useQuery<Thread[]>({
-    queryKey: ['/api/threads'],
+    queryKey: ['threads'],
     enabled: isAuthenticated,
   });
 
@@ -110,7 +110,7 @@ export default function PanelC({ selectedThreadId }: PanelCProps) {
 
   // Fetch AI triage for selected thread
   const { data: aiTriage } = useQuery<AiTriage>({
-    queryKey: ['/api/threads', selectedThreadId, 'ai-triage'],
+    queryKey: ['threads', selectedThreadId, 'ai-triage'],
     enabled: isAuthenticated && !!selectedThreadId,
   });
 
@@ -135,9 +135,9 @@ export default function PanelC({ selectedThreadId }: PanelCProps) {
     refetchOnWindowFocus: false,
   });
 
-  // Cached thread summary with longer cache time
-  const { data: threadSummary } = useQuery<{ summary: string }>({
-    queryKey: ['/api/ai/summarize-thread', selectedThreadId],
+  // Cached thread summary with cache invalidation
+  const { data: threadSummary, refetch: refetchSummary } = useQuery<{ summary: string }>({
+    queryKey: ['summary', selectedThreadId],
     queryFn: async () => {
       const response = await fetch('/api/ai/summarize-thread', {
         method: 'POST',
@@ -149,8 +149,8 @@ export default function PanelC({ selectedThreadId }: PanelCProps) {
       return response.json();
     },
     enabled: isAuthenticated && !!selectedThreadId,
-    staleTime: 15 * 60 * 1000, // Cache for 15 minutes (summaries change less frequently)
-    gcTime: 30 * 60 * 1000, // Keep in cache for 30 minutes
+    staleTime: 5 * 60 * 1000, // Cache for 5 minutes for faster updates
+    gcTime: 15 * 60 * 1000, // Keep in cache for 15 minutes
     refetchOnWindowFocus: false,
   });
 
@@ -167,8 +167,8 @@ export default function PanelC({ selectedThreadId }: PanelCProps) {
       return response.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/threads', selectedThreadId, 'messages'] });
-      queryClient.invalidateQueries({ queryKey: ['/api/threads'] });
+      queryClient.invalidateQueries({ queryKey: ['threads', selectedThreadId, 'messages'] });
+      queryClient.invalidateQueries({ queryKey: ['threads'] });
       setReplyText('');
       toast({
         title: "Message sent",

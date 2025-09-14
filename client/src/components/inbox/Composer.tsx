@@ -68,7 +68,7 @@ export default function Composer({ threadId, customerId, channel, onMessageSent 
       });
       
       // Invalidate related queries
-      queryClient.invalidateQueries({ queryKey: ["/api/threads"] });
+      queryClient.invalidateQueries({ queryKey: ['threads'] });
     },
     onError: (error) => {
       toast({

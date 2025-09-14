@@ -13,7 +13,7 @@ export default function ConversationList({ searchQuery, selectedThreadId, onThre
   const { isAuthenticated } = useAuth();
   
   const { data: threads, isLoading } = useQuery<any[]>({
-    queryKey: ['/api/threads'],
+    queryKey: ['threads'],
     enabled: isAuthenticated,
   });
 

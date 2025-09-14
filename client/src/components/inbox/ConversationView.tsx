@@ -33,7 +33,7 @@ export default function ConversationView() {
 
   // Fetch messages
   const { data: messages = [], isLoading: messagesLoading, refetch: refetchMessages } = useQuery({
-    queryKey: ["/api/threads", selectedThread?.id, "messages"],
+    queryKey: ['threads', selectedThread?.id, 'messages'],
     queryFn: async () => {
       if (!selectedThread?.id) return [];
       const response = await fetch(`/api/threads/${selectedThread.id}/messages`, {

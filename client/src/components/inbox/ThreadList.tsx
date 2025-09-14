@@ -14,7 +14,7 @@ export default function ThreadList() {
   const [searchQuery, setSearchQuery] = useState('');
 
   const { data: threads, isLoading, refetch } = useQuery({
-    queryKey: ["/api/threads", filters, sortBy],
+    queryKey: ['threads', { filters, sortBy }],
     queryFn: async () => {
       const params = new URLSearchParams();
       

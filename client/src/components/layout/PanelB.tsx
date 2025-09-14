@@ -44,7 +44,7 @@ export default function PanelB({ width, selectedThreadId, onThreadSelect, active
 
   // Enhanced search with debouncing for better performance
   const { data: threads, isLoading } = useQuery<any[]>({
-    queryKey: ['/api/threads', sortBy, sortOrder, debouncedSearchQuery],
+    queryKey: ['threads', sortBy, sortOrder, debouncedSearchQuery, activeQueue], // Include activeQueue in key
     queryFn: async () => {
       const params = new URLSearchParams();
       params.append('sortBy', sortBy);
@@ -60,6 +60,7 @@ export default function PanelB({ width, selectedThreadId, onThreadSelect, active
     enabled: isAuthenticated,
     staleTime: 30000, // 30 seconds
     refetchOnWindowFocus: false,
+    refetchInterval: false, // Disable automatic refetching
   });
   
   // Additional query for enhanced message content search

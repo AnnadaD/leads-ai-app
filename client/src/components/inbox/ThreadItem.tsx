@@ -30,7 +30,7 @@ export default function ThreadItem({ thread, isSelected, onClick }: ThreadItemPr
 
   // Fetch AI triage data
   const { data: aiTriage } = useQuery({
-    queryKey: ["/api/threads", thread.id, "ai-triage"],
+    queryKey: ['threads', thread.id, 'ai-triage'],
     queryFn: async () => {
       const response = await fetch(`/api/threads/${thread.id}/ai-triage`, {
         credentials: 'include',
@@ -42,7 +42,7 @@ export default function ThreadItem({ thread, isSelected, onClick }: ThreadItemPr
 
   // Fetch last message (for preview)
   const { data: messages } = useQuery({
-    queryKey: ["/api/threads", thread.id, "messages"],
+    queryKey: ['threads', thread.id, 'messages'],
     queryFn: async () => {
       const response = await fetch(`/api/threads/${thread.id}/messages?limit=1&order=desc`, {
         credentials: 'include',

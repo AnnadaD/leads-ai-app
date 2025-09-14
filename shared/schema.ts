@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm';
 import {
   index,
+  uniqueIndex,
   jsonb,
   pgTable,
   timestamp,
@@ -156,9 +157,9 @@ export const aiSummaries = pgTable("ai_summaries", {
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 }, (table) => ({
-  // Unique constraint: one summary per user-thread pair
-  uniqueUserThread: index("unique_user_thread_summary").on(table.userId, table.threadId),
-  // Indexes for scalability with 1000s of users
+  // UNIQUE constraint for proper upsert behavior
+  uniqueUserThread: uniqueIndex("unique_user_thread_summary").on(table.userId, table.threadId),
+  // Performance indexes
   threadIdIdx: index("ai_summaries_thread_id_idx").on(table.threadId),
   userIdIdx: index("ai_summaries_user_id_idx").on(table.userId),
   updatedAtIdx: index("ai_summaries_updated_at_idx").on(table.updatedAt),
