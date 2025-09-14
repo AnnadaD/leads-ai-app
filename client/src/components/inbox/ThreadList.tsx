@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useInboxStore } from "@/store/useInboxStore";
+import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -11,6 +12,7 @@ import type { Thread } from "@shared/schema";
 
 export default function ThreadList() {
   const { filters, selectedThread, setSelectedThread } = useInboxStore();
+  const { isAuthenticated } = useAuth();
   const [sortBy, setSortBy] = useState('lastUpdated');
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -36,6 +38,7 @@ export default function ThreadList() {
       
       return response.json();
     },
+    enabled: isAuthenticated, // Only fetch when authenticated
     refetchInterval: POLLING_INTERVALS.THREADS, // Poll every 30 seconds
     staleTime: 5000, // Consider data stale after 5 seconds
     refetchOnWindowFocus: true, // Refetch when user returns to tab

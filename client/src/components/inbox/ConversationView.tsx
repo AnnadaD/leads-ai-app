@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useInboxStore } from "@/store/useInboxStore";
+import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import ChannelIcon from "@/components/common/ChannelIcon";
@@ -16,6 +17,7 @@ import type { Message, Customer } from "@shared/schema";
 
 export default function ConversationView() {
   const { selectedThread } = useInboxStore();
+  const { isAuthenticated } = useAuth();
   const [showAIPanel, setShowAIPanel] = useState(true);
 
   // Fetch customer data
@@ -29,7 +31,7 @@ export default function ConversationView() {
       if (!response.ok) throw new Error('Failed to fetch customer');
       return response.json();
     },
-    enabled: !!selectedThread?.customerId,
+    enabled: isAuthenticated && !!selectedThread?.customerId,
   });
 
   // Fetch messages with polling to show real-time updates
@@ -43,7 +45,7 @@ export default function ConversationView() {
       if (!response.ok) throw new Error('Failed to fetch messages');
       return response.json();
     },
-    enabled: !!selectedThread?.id,
+    enabled: isAuthenticated && !!selectedThread?.id,
     refetchInterval: POLLING_INTERVALS.MESSAGES, // Poll every 5 seconds for new messages
     staleTime: 1000, // Consider data stale after 1 second
     refetchOnWindowFocus: true, // Refetch when user returns to tab
