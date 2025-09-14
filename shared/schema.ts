@@ -240,7 +240,6 @@ export const insertThreadSchema = createInsertSchema(threads).pick({
 });
 
 export const insertMessageSchema = createInsertSchema(messages).pick({
-  userId: true,
   threadId: true,
   channel: true,
   from: true,
@@ -249,6 +248,7 @@ export const insertMessageSchema = createInsertSchema(messages).pick({
   media: true,
   metadata: true,
   language: true,
+  // Note: userId is omitted - it's added automatically by the server
 });
 
 export const insertQuickReplySchema = createInsertSchema(quickReplies).pick({

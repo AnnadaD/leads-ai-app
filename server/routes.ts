@@ -182,7 +182,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.log('Channel:', messageData.channel);
       console.log('Customer ID:', messageData.customerId);
       
-      const message = await storage.createMessage(userId, messageData);
+      // Add userId to messageData for storage
+      const messageWithUserId = { ...messageData, userId };
+      const message = await storage.createMessage(userId, messageWithUserId);
       
       // If this is a business message to a WhatsApp thread, send it via WhatsApp API
       if (messageData.from === 'business' && messageData.channel === 'whatsapp' && messageData.customerId) {
