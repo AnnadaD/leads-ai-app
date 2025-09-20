@@ -34,6 +34,13 @@ export const users = pgTable("users", {
   lastName: varchar("last_name"),
   profileImageUrl: varchar("profile_image_url"),
   role: varchar("role").default('agent'),
+  // Gmail integration fields
+  gmailAccessToken: text("gmail_access_token"),
+  gmailRefreshToken: text("gmail_refresh_token"),
+  gmailTokenExpiry: timestamp("gmail_token_expiry"),
+  gmailConnected: boolean("gmail_connected").default(false),
+  gmailEmail: varchar("gmail_email"),
+  gmailHistoryId: varchar("gmail_history_id"), // For incremental sync
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
@@ -75,6 +82,9 @@ export const threads = pgTable("threads", {
   tags: text("tags").array().default(sql`'{}'::text[]`),
   unreadCount: integer("unread_count").default(0),
   assignedTo: varchar("assigned_to").references(() => users.id),
+  // Email-specific fields
+  gmailThreadId: varchar("gmail_thread_id"), // Gmail thread ID for email conversations
+  emailSubject: varchar("email_subject"), // Full email subject
   createdAt: timestamp("created_at").defaultNow(),
 });
 
@@ -88,9 +98,16 @@ export const messages = pgTable("messages", {
   customerId: uuid("customer_id").references(() => customers.id).notNull(),
   timestamp: timestamp("timestamp").defaultNow(),
   text: text("text"),
-  media: jsonb("media"),
+  media: jsonb("media"), // WhatsApp media and email attachments
   metadata: jsonb("metadata").default(sql`'{}'::jsonb`),
   language: languageEnum("language"),
+  // Email-specific fields
+  gmailMessageId: varchar("gmail_message_id"), // Gmail message ID
+  htmlContent: text("html_content"), // Rich HTML email content
+  emailTo: text("email_to").array(), // Email recipients
+  emailCc: text("email_cc").array(), // Email CC recipients
+  emailBcc: text("email_bcc").array(), // Email BCC recipients
+  attachments: jsonb("attachments"), // Email attachments metadata
   createdAt: timestamp("created_at").defaultNow(),
 });
 
@@ -251,6 +268,9 @@ export const insertThreadSchema = createInsertSchema(threads).pick({
   priority: true,
   tags: true,
   assignedTo: true,
+  // Gmail fields
+  gmailThreadId: true,
+  emailSubject: true,
 });
 
 export const insertMessageSchema = createInsertSchema(messages).pick({
@@ -262,6 +282,13 @@ export const insertMessageSchema = createInsertSchema(messages).pick({
   media: true,
   metadata: true,
   language: true,
+  // Gmail fields
+  gmailMessageId: true,
+  htmlContent: true,
+  emailTo: true,
+  emailCc: true,
+  emailBcc: true,
+  attachments: true,
   // Note: userId is omitted - it's added automatically by the server
 });
 
@@ -299,6 +326,23 @@ export const insertCampaignSchema = createInsertSchema(campaigns).pick({
   createdBy: true,
 });
 
+// Gmail user update schema for OAuth tokens
+export const updateGmailUserSchema = z.object({
+  gmailAccessToken: z.string(),
+  gmailRefreshToken: z.string(),
+  gmailTokenExpiry: z.date(),
+  gmailConnected: z.boolean(),
+  gmailEmail: z.string().email(),
+  gmailHistoryId: z.string().optional(),
+});
+
+// Gmail config response for client (excludes sensitive tokens)
+export const gmailClientConfigSchema = z.object({
+  isConnected: z.boolean(),
+  gmailEmail: z.string().email().optional(),
+  lastSyncAt: z.string().optional(),
+});
+
 // Secure WhatsApp config response for client (excludes sensitive credentials)
 export const whatsappClientConfigSchema = z.object({
   id: z.string(),
@@ -307,4 +351,6 @@ export const whatsappClientConfigSchema = z.object({
   isActive: z.boolean(),
 });
 
+export type UpdateGmailUser = z.infer<typeof updateGmailUserSchema>;
+export type GmailClientConfig = z.infer<typeof gmailClientConfigSchema>;
 export type WhatsappClientConfig = z.infer<typeof whatsappClientConfigSchema>;
