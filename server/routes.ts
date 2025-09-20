@@ -62,7 +62,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const userId = req.user.claims.sub;
       const user = await storage.getUser(userId);
-      res.json(user);
+      
+      // CRITICAL SECURITY: Never expose sensitive Gmail tokens to frontend
+      const safeUser = {
+        id: user?.id,
+        email: user?.email,
+        name: user?.name,
+        createdAt: user?.createdAt,
+        updatedAt: user?.updatedAt,
+        // Intentionally exclude: gmailAccessToken, gmailRefreshToken, gmailTokenExpiry, gmailHistoryId
+      };
+      
+      res.json(safeUser);
     } catch (error) {
       console.error("Error fetching user:", error);
       res.status(500).json({ message: "Failed to fetch user" });
@@ -72,7 +83,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Gmail OAuth routes
   app.get("/api/auth/gmail", isAuthenticated, async (req: any, res) => {
     try {
-      const authUrl = gmailClient.getAuthUrl();
+      const userId = req.user.claims.sub;
+      
+      // Generate CSRF state token
+      const state = `${userId}-${Date.now()}-${Math.random().toString(36).substring(2)}`;
+      
+      // Store state in session for verification (temporary storage)
+      req.session.gmailOAuthState = state;
+      
+      const authUrl = gmailClient.getAuthUrl(state);
       res.json({ authUrl });
     } catch (error) {
       console.error("Error generating Gmail auth URL:", error);
@@ -82,12 +101,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get("/api/auth/gmail/callback", isAuthenticated, async (req: any, res) => {
     try {
-      const { code } = req.query;
+      const { code, state } = req.query;
       const userId = req.user.claims.sub;
       
       if (!code) {
         return res.status(400).json({ message: "Authorization code is required" });
       }
+
+      // CSRF Protection: Verify state parameter
+      if (!state || state !== req.session.gmailOAuthState) {
+        console.error('OAuth state mismatch:', { received: state, expected: req.session.gmailOAuthState });
+        return res.status(400).json({ message: "Invalid OAuth state - possible CSRF attack" });
+      }
+
+      // Clear the state from session after verification
+      delete req.session.gmailOAuthState;
 
       // Exchange code for tokens
       const tokens = await gmailClient.getTokens(code as string);

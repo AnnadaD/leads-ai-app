@@ -26,13 +26,14 @@ export class GmailClient {
   }
 
   /**
-   * Generate OAuth2 authorization URL
+   * Generate OAuth2 authorization URL with CSRF protection
    */
-  getAuthUrl(): string {
+  getAuthUrl(state: string): string {
     return this.oauth2Client.generateAuthUrl({
       access_type: 'offline',
       scope: SCOPES,
       prompt: 'consent', // Forces refresh token
+      state: state, // CSRF protection
     });
   }
 
