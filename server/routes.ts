@@ -8,7 +8,6 @@ import {
   insertMessageSchema,
   insertQuickReplySchema,
   insertInventoryItemSchema,
-  insertInvoiceSchema,
   insertCampaignSchema,
   insertWhatsappConfigSchema,
   whatsappConfigs,

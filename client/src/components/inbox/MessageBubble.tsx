@@ -141,7 +141,7 @@ export default function MessageBubble({
     return entities;
   };
 
-  const entities = extractEntities(message.text);
+  const entities = extractEntities(message.text || undefined);
 
   return (
     <div 
@@ -198,13 +198,13 @@ export default function MessageBubble({
           }`}>
             {showTimestamp && (
               <div className="text-xs" data-testid={`message-time-${message.id}`}>
-                {formatTime(message.timestamp)}
+                {formatTime(message.timestamp || new Date().toISOString())}
               </div>
             )}
             
             {isFromBusiness && (
               <div className="flex items-center space-x-1 ml-2">
-                {message.metadata?.delivered ? (
+                {(message.metadata as any)?.delivered ? (
                   <CheckCheck className="w-3 h-3" />
                 ) : (
                   <Check className="w-3 h-3" />
