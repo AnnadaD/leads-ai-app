@@ -50,6 +50,7 @@ import {
 import { db } from "./db";
 import { eq, and } from "drizzle-orm";
 import { WhatsAppSender } from "./whatsapp-sender";
+import { gmailClient } from "./gmail-api";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Auth middleware
@@ -64,6 +65,96 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error fetching user:", error);
       res.status(500).json({ message: "Failed to fetch user" });
+    }
+  });
+
+  // Gmail OAuth routes
+  app.get("/api/auth/gmail", isAuthenticated, async (req: any, res) => {
+    try {
+      const authUrl = gmailClient.getAuthUrl();
+      res.json({ authUrl });
+    } catch (error) {
+      console.error("Error generating Gmail auth URL:", error);
+      res.status(500).json({ message: "Failed to generate Gmail authorization URL" });
+    }
+  });
+
+  app.get("/api/auth/gmail/callback", isAuthenticated, async (req: any, res) => {
+    try {
+      const { code } = req.query;
+      const userId = req.user.claims.sub;
+      
+      if (!code) {
+        return res.status(400).json({ message: "Authorization code is required" });
+      }
+
+      // Exchange code for tokens
+      const tokens = await gmailClient.getTokens(code as string);
+      
+      if (!tokens.access_token || !tokens.refresh_token) {
+        return res.status(400).json({ message: "Failed to obtain valid tokens" });
+      }
+
+      // Set credentials to get user info
+      gmailClient.setCredentials(tokens);
+      const profile = await gmailClient.getProfile();
+
+      // Store tokens in database
+      await storage.updateUserGmailTokens(userId, {
+        gmailAccessToken: tokens.access_token,
+        gmailRefreshToken: tokens.refresh_token,
+        gmailTokenExpiry: tokens.expiry_date ? new Date(tokens.expiry_date) : new Date(Date.now() + 3600000),
+        gmailConnected: true,
+        gmailEmail: profile.emailAddress,
+        gmailHistoryId: profile.historyId,
+      });
+
+      res.json({ 
+        success: true, 
+        message: "Gmail account connected successfully",
+        email: profile.emailAddress 
+      });
+    } catch (error) {
+      console.error("Error processing Gmail OAuth callback:", error);
+      res.status(500).json({ message: "Failed to connect Gmail account" });
+    }
+  });
+
+  app.get("/api/gmail/config", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const config = await storage.getUserGmailConfig(userId);
+      
+      // Return only non-sensitive information
+      res.json({
+        isConnected: config.isConnected,
+        gmailEmail: config.gmailEmail,
+        lastSyncAt: new Date().toISOString() // Placeholder for now
+      });
+    } catch (error) {
+      console.error("Error fetching Gmail config:", error);
+      res.status(500).json({ message: "Failed to fetch Gmail configuration" });
+    }
+  });
+
+  app.post("/api/gmail/disconnect", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      
+      // Clear Gmail tokens
+      await storage.updateUserGmailTokens(userId, {
+        gmailAccessToken: "",
+        gmailRefreshToken: "",
+        gmailTokenExpiry: new Date(),
+        gmailConnected: false,
+        gmailEmail: "",
+        gmailHistoryId: "",
+      });
+
+      res.json({ success: true, message: "Gmail account disconnected successfully" });
+    } catch (error) {
+      console.error("Error disconnecting Gmail:", error);
+      res.status(500).json({ message: "Failed to disconnect Gmail account" });
     }
   });
 

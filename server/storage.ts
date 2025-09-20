@@ -37,6 +37,23 @@ export interface IStorage {
   // User operations (required for Replit Auth)
   getUser(id: string): Promise<User | undefined>;
   upsertUser(user: UpsertUser): Promise<User>;
+  
+  // Gmail operations
+  updateUserGmailTokens(userId: string, gmailData: {
+    gmailAccessToken: string;
+    gmailRefreshToken: string;
+    gmailTokenExpiry: Date;
+    gmailConnected: boolean;
+    gmailEmail: string;
+    gmailHistoryId?: string;
+  }): Promise<User>;
+  getUserGmailConfig(userId: string): Promise<{
+    isConnected: boolean;
+    gmailEmail?: string;
+    gmailAccessToken?: string;
+    gmailRefreshToken?: string;
+    gmailTokenExpiry?: Date;
+  }>;
 
   // Customer operations
   getCustomers(): Promise<Customer[]>;
@@ -184,6 +201,9 @@ export class DatabaseStorage implements IStorage {
       unreadCount: threads.unreadCount,
       assignedTo: threads.assignedTo,
       createdAt: threads.createdAt,
+      // Gmail fields
+      gmailThreadId: threads.gmailThreadId,
+      emailSubject: threads.emailSubject,
       priorityScore: aiTriage.priorityScore
     }).from(threads)
     .leftJoin(aiTriage, eq(threads.id, aiTriage.threadId))
@@ -631,6 +651,63 @@ export class DatabaseStorage implements IStorage {
       .orderBy(desc(threads.lastUpdated))
       .limit(1);
     return thread;
+  }
+
+  // Gmail operations implementation
+  async updateUserGmailTokens(userId: string, gmailData: {
+    gmailAccessToken: string;
+    gmailRefreshToken: string;
+    gmailTokenExpiry: Date;
+    gmailConnected: boolean;
+    gmailEmail: string;
+    gmailHistoryId?: string;
+  }): Promise<User> {
+    const [updatedUser] = await db
+      .update(users)
+      .set({
+        gmailAccessToken: gmailData.gmailAccessToken,
+        gmailRefreshToken: gmailData.gmailRefreshToken,
+        gmailTokenExpiry: gmailData.gmailTokenExpiry,
+        gmailConnected: gmailData.gmailConnected,
+        gmailEmail: gmailData.gmailEmail,
+        gmailHistoryId: gmailData.gmailHistoryId,
+        updatedAt: new Date(),
+      })
+      .where(eq(users.id, userId))
+      .returning();
+    return updatedUser;
+  }
+
+  async getUserGmailConfig(userId: string): Promise<{
+    isConnected: boolean;
+    gmailEmail?: string;
+    gmailAccessToken?: string;
+    gmailRefreshToken?: string;
+    gmailTokenExpiry?: Date;
+  }> {
+    const [user] = await db
+      .select({
+        gmailConnected: users.gmailConnected,
+        gmailEmail: users.gmailEmail,
+        gmailAccessToken: users.gmailAccessToken,
+        gmailRefreshToken: users.gmailRefreshToken,
+        gmailTokenExpiry: users.gmailTokenExpiry,
+      })
+      .from(users)
+      .where(eq(users.id, userId))
+      .limit(1);
+
+    if (!user) {
+      return { isConnected: false };
+    }
+
+    return {
+      isConnected: user.gmailConnected || false,
+      gmailEmail: user.gmailEmail || undefined,
+      gmailAccessToken: user.gmailAccessToken || undefined,
+      gmailRefreshToken: user.gmailRefreshToken || undefined,
+      gmailTokenExpiry: user.gmailTokenExpiry || undefined,
+    };
   }
 
 }
