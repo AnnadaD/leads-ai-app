@@ -9,6 +9,7 @@ import PriorityPill from "@/components/common/PriorityPill";
 import MessageBurst from "./MessageBurst";
 import AISidePanel from "./AISidePanel";
 import Composer from "./Composer";
+import EmailComposer from "./EmailComposer";
 import { User, MoreVertical, ChevronUp, ChevronDown } from "lucide-react";
 import { formatDistanceToNow } from 'date-fns';
 import { groupMessagesByBurst } from "@/lib/utils/burstGrouping";
@@ -214,12 +215,24 @@ export default function ConversationView() {
       </div>
 
       {/* Message Composer */}
-      <Composer 
-        threadId={selectedThread.id}
-        customerId={selectedThread.customerId}
-        channel={selectedThread.channel}
-        onMessageSent={refetchMessages}
-      />
+      {selectedThread.channel === 'email' ? (
+        <EmailComposer 
+          threadId={selectedThread.id}
+          customerId={selectedThread.customerId}
+          channel={selectedThread.channel}
+          onMessageSent={refetchMessages}
+          replyTo={customer?.email || undefined}
+          subject={selectedThread.emailSubject ? `Re: ${selectedThread.emailSubject}` : undefined}
+          gmailThreadId={selectedThread.gmailThreadId}
+        />
+      ) : (
+        <Composer 
+          threadId={selectedThread.id}
+          customerId={selectedThread.customerId}
+          channel={selectedThread.channel}
+          onMessageSent={refetchMessages}
+        />
+      )}
     </div>
   );
 }
