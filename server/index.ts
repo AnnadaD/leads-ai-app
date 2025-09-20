@@ -1,4 +1,5 @@
 import express, { type Request, Response, NextFunction } from "express";
+import path from "path";
 import { registerRoutes } from "./routes";
 import { setupVite, serveStatic, log } from "./vite";
 
@@ -55,6 +56,10 @@ app.use((req, res, next) => {
   } else {
     serveStatic(app);
   }
+
+  // Serve uploads statically
+  const uploadsDir = path.resolve(process.cwd(), "uploads");
+  app.use('/uploads', express.static(uploadsDir));
 
   // ALWAYS serve the app on the port specified in the environment variable PORT
   // Other ports are firewalled. Default to 5000 if not specified.
