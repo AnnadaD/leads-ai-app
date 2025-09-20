@@ -44,12 +44,13 @@ interface EmailComposerProps {
   gmailThreadId?: string;
 }
 
-interface Attachment {
+interface UploadedAttachment {
   id: string;
   name: string;
   size: number;
   type: string;
-  file: File;
+  filename: string;
+  url: string;
 }
 
 export default function EmailComposer({ 
@@ -68,7 +69,7 @@ export default function EmailComposer({
   const [subject, setSubject] = useState(initialSubject || '');
   const [textContent, setTextContent] = useState('');
   const [htmlContent, setHtmlContent] = useState('');
-  const [attachments, setAttachments] = useState<Attachment[]>([]);
+  const [attachments, setAttachments] = useState<UploadedAttachment[]>([]);
   const [isRichEditor, setIsRichEditor] = useState(false);
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [showTemplates, setShowTemplates] = useState(false);
@@ -110,12 +111,12 @@ export default function EmailComposer({
       setHtmlContent('');
       setAttachments([]);
       onMessageSent();
-      
+
       toast({
         title: "Email sent",
         description: "Your email has been delivered successfully.",
       });
-      
+
       // Invalidate related queries
       queryClient.invalidateQueries({ queryKey: ['/api/threads'] });
       queryClient.invalidateQueries({ queryKey: ['threads', threadId, 'messages'] });
@@ -148,6 +149,7 @@ export default function EmailComposer({
       htmlContent: isRichEditor ? htmlContent : undefined,
       threadId,
       gmailThreadId,
+      attachments: attachments.map(a => ({ name: a.name, filename: a.filename, type: a.type, size: a.size, url: a.url })),
     });
   };
 
@@ -166,23 +168,40 @@ export default function EmailComposer({
     setShowTemplates(false);
   };
 
-  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
-    if (!files) return;
+    if (!files || files.length === 0) return;
 
-    Array.from(files).forEach(file => {
-      const attachment: Attachment = {
+    try {
+      const form = new FormData();
+      Array.from(files).forEach((file) => form.append('files', file));
+
+      const resp = await fetch('/api/files/upload', {
+        method: 'POST',
+        body: form,
+        credentials: 'include',
+      });
+      if (!resp.ok) throw new Error('Upload failed');
+      const data = await resp.json();
+      const uploaded: UploadedAttachment[] = (data.files || []).map((f: any) => ({
         id: Math.random().toString(36).substr(2, 9),
-        name: file.name,
-        size: file.size,
-        type: file.type,
-        file
-      };
-      setAttachments(prev => [...prev, attachment]);
-    });
-    
-    // Reset input
-    e.target.value = '';
+        name: f.name,
+        size: f.size,
+        type: f.type,
+        filename: f.filename,
+        url: f.url,
+      }));
+      setAttachments((prev) => [...prev, ...uploaded]);
+    } catch (err) {
+      toast({
+        title: 'Upload failed',
+        description: err instanceof Error ? err.message : 'Could not upload files',
+        variant: 'destructive',
+      });
+    } finally {
+      // Reset input
+      e.target.value = '';
+    }
   };
 
   const removeAttachment = (id: string) => {
@@ -413,6 +432,13 @@ export default function EmailComposer({
                   <div className="text-sm font-medium truncate">{attachment.name}</div>
                   <div className="text-xs text-gray-500">{formatFileSize(attachment.size)}</div>
                 </div>
+                <a
+                  href={attachment.url}
+                  download={attachment.name}
+                  className="text-xs text-primary-600 hover:underline mr-2"
+                >
+                  Download
+                </a>
                 <Button
                   variant="ghost"
                   size="sm"

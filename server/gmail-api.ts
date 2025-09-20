@@ -114,6 +114,26 @@ export class GmailClient {
   }
 
   /**
+   * Download Gmail attachment
+   */
+  async getAttachment(messageId: string, attachmentId: string) {
+    const response = await this.gmail.users.messages.attachments.get({
+      userId: 'me',
+      messageId: messageId,
+      id: attachmentId
+    });
+    
+    // Gmail API returns base64url-encoded data
+    const attachmentData = response.data.data;
+    const buffer = Buffer.from(attachmentData, 'base64url');
+    
+    return {
+      data: buffer,
+      size: response.data.size
+    };
+  }
+
+  /**
    * Send an email
    */
   async sendEmail(emailData: {

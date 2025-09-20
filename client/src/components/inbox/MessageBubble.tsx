@@ -24,6 +24,40 @@ export default function MessageBubble({
     return format(new Date(timestamp), 'h:mm a');
   };
 
+  const renderEmailAttachments = () => {
+    if (message.channel !== 'email' || !message.attachments || !Array.isArray(message.attachments) || message.attachments.length === 0) {
+      return null;
+    }
+
+    return (
+      <div className="mb-2 space-y-2" data-testid={`attachments-${message.id}`}>
+        {message.attachments.map((attachment: any, index: number) => (
+          <div key={index} className="flex items-center space-x-2 p-2 bg-gray-50 dark:bg-gray-800 rounded border">
+            <FileText className="w-4 h-4 text-gray-500" />
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-medium truncate" title={attachment.filename}>
+                {attachment.filename}
+              </p>
+              <p className="text-xs text-gray-500">
+                {attachment.size ? `${Math.round(attachment.size / 1024)}KB` : 'Unknown size'}
+              </p>
+            </div>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => {
+                window.open(`/api/messages/${message.id}/attachments/${attachment.attachmentId}`, '_blank');
+              }}
+              data-testid={`button-download-attachment-${message.id}-${index}`}
+            >
+              <Download className="w-4 h-4" />
+            </Button>
+          </div>
+        ))}
+      </div>
+    );
+  };
+
   const renderMediaContent = () => {
     if (!message.media) return null;
 
@@ -131,6 +165,7 @@ export default function MessageBubble({
           }`}
         >
           {renderMediaContent()}
+          {renderEmailAttachments()}
           
           {message.text && (
             <p className={`text-sm ${
