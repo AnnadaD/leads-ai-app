@@ -51,6 +51,7 @@ import { db } from "./db";
 import { eq, and } from "drizzle-orm";
 import { WhatsAppSender } from "./whatsapp-sender";
 import { gmailClient } from "./gmail-api";
+import { gmailSyncService } from "./gmail-sync";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Auth middleware
@@ -155,6 +156,112 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error disconnecting Gmail:", error);
       res.status(500).json({ message: "Failed to disconnect Gmail account" });
+    }
+  });
+
+  // Gmail sync routes
+  app.post("/api/gmail/sync", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { maxResults = 50, syncAll = false } = req.body;
+      
+      const result = await gmailSyncService.syncUserEmails(userId, {
+        maxResults,
+        syncAll,
+      });
+
+      res.json({
+        success: true,
+        message: `Synced ${result.synced} email threads`,
+        synced: result.synced,
+        errors: result.errors,
+      });
+    } catch (error) {
+      console.error("Error syncing Gmail:", error);
+      res.status(500).json({ 
+        message: error.message || "Failed to sync Gmail emails",
+        success: false 
+      });
+    }
+  });
+
+  // Send email through Gmail
+  app.post("/api/gmail/send", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { 
+        to, 
+        cc, 
+        bcc, 
+        subject, 
+        textContent, 
+        htmlContent, 
+        threadId, 
+        gmailThreadId 
+      } = req.body;
+
+      // Validate required fields
+      if (!to || !Array.isArray(to) || to.length === 0) {
+        return res.status(400).json({ message: "Recipients (to) are required" });
+      }
+      
+      if (!subject && !threadId) {
+        return res.status(400).json({ message: "Subject is required for new emails" });
+      }
+
+      if (!textContent && !htmlContent) {
+        return res.status(400).json({ message: "Email content is required" });
+      }
+
+      // Send email through Gmail API
+      const sentMessage = await gmailSyncService.sendEmail(userId, {
+        to,
+        cc,
+        bcc,
+        subject,
+        textContent,
+        htmlContent,
+        threadId,
+        gmailThreadId,
+      });
+
+      // Create a record in the CRM for the sent message
+      if (threadId) {
+        // Get thread info to determine customer
+        const thread = await storage.getThread(userId, threadId);
+        if (thread) {
+          const messageData = {
+            threadId,
+            customerId: thread.customerId,
+            channel: 'email' as const,
+            from: 'business' as const,
+            text: textContent || htmlContent || '',
+            htmlContent: htmlContent || undefined,
+            gmailMessageId: sentMessage.id,
+            emailTo: to,
+            emailCc: cc,
+            emailBcc: bcc,
+            timestamp: new Date(),
+            metadata: {
+              sentViaGmail: true,
+            },
+          };
+
+          await storage.createMessage(userId, messageData);
+        }
+      }
+
+      res.json({
+        success: true,
+        message: "Email sent successfully",
+        messageId: sentMessage.id,
+      });
+    } catch (error) {
+      console.error("Error sending email:", error);
+      res.status(500).json({ 
+        message: error.message || "Failed to send email",
+        success: false 
+      });
     }
   });
 

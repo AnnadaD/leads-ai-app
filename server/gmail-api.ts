@@ -228,7 +228,7 @@ export class GmailClient {
   /**
    * Parse email addresses from header string
    */
-  private parseEmailAddresses(addressString: string): string[] {
+  parseEmailAddresses(addressString: string): string[] {
     if (!addressString) return [];
     
     // Simple email extraction - could be enhanced for complex formats

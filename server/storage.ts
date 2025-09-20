@@ -684,6 +684,7 @@ export class DatabaseStorage implements IStorage {
     gmailAccessToken?: string;
     gmailRefreshToken?: string;
     gmailTokenExpiry?: Date;
+    gmailHistoryId?: string;
   }> {
     const [user] = await db
       .select({
@@ -692,6 +693,7 @@ export class DatabaseStorage implements IStorage {
         gmailAccessToken: users.gmailAccessToken,
         gmailRefreshToken: users.gmailRefreshToken,
         gmailTokenExpiry: users.gmailTokenExpiry,
+        gmailHistoryId: users.gmailHistoryId,
       })
       .from(users)
       .where(eq(users.id, userId))
@@ -707,6 +709,7 @@ export class DatabaseStorage implements IStorage {
       gmailAccessToken: user.gmailAccessToken || undefined,
       gmailRefreshToken: user.gmailRefreshToken || undefined,
       gmailTokenExpiry: user.gmailTokenExpiry || undefined,
+      gmailHistoryId: user.gmailHistoryId || undefined,
     };
   }
 
