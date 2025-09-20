@@ -32,8 +32,9 @@ export class GmailClient {
     return this.oauth2Client.generateAuthUrl({
       access_type: 'offline',
       scope: SCOPES,
-      prompt: 'consent', // Forces refresh token
+      prompt: 'consent select_account', // Forces refresh token + account selection
       state: state, // CSRF protection
+      redirect_uri: REDIRECT_URI, // Explicitly set redirect URI
     });
   }
 
