@@ -1,5 +1,6 @@
 import { useState, ReactNode } from "react";
 import TopNavigation from "./TopNavigation";
+import { Mail, Phone, MapPin, ExternalLink } from "lucide-react";
 
 interface MainLayoutProps {
   children: ReactNode;
@@ -32,6 +33,46 @@ export default function MainLayout({ children }: MainLayoutProps) {
       <div className="flex-1 overflow-hidden">
         {children}
       </div>
+      
+      {/* Footer */}
+      <footer className="bg-white dark:bg-neutral-800 border-t border-gray-200 dark:border-neutral-700 px-4 py-3 flex-shrink-0" data-testid="app-footer">
+        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between space-y-2 sm:space-y-0">
+          <div className="flex items-center space-x-6 text-sm text-gray-600 dark:text-gray-400">
+            <div className="flex items-center space-x-1">
+              <Mail className="w-4 h-4" />
+              <span>support@crm360.com</span>
+            </div>
+            <div className="flex items-center space-x-1">
+              <Phone className="w-4 h-4" />
+              <span>+91 (800) 123-4567</span>
+            </div>
+            <div className="flex items-center space-x-1">
+              <MapPin className="w-4 h-4" />
+              <span>Mumbai, India</span>
+            </div>
+          </div>
+          
+          <div className="flex items-center space-x-4 text-sm text-gray-600 dark:text-gray-400">
+            <span>© 2024 CRM360. All rights reserved.</span>
+            <a 
+              href="#" 
+              className="hover:text-gray-900 dark:hover:text-white transition-colors flex items-center space-x-1"
+              data-testid="link-privacy"
+            >
+              <span>Privacy Policy</span>
+              <ExternalLink className="w-3 h-3" />
+            </a>
+            <a 
+              href="#" 
+              className="hover:text-gray-900 dark:hover:text-white transition-colors flex items-center space-x-1"
+              data-testid="link-terms"
+            >
+              <span>Terms of Service</span>
+              <ExternalLink className="w-3 h-3" />
+            </a>
+          </div>
+        </div>
+      </footer>
     </div>
   );
 }

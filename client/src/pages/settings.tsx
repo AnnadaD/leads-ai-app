@@ -165,12 +165,17 @@ export default function Settings() {
           </div>
           
           {/* Home Navigation */}
-          <Link href="/inbox" data-testid="button-home-nav">
-            <Button variant="outline" className="flex items-center space-x-2 hover:bg-gray-50 dark:hover:bg-gray-800">
+          <Button 
+            variant="outline" 
+            asChild 
+            className="flex items-center space-x-2 hover:bg-gray-50 dark:hover:bg-gray-800"
+            data-testid="button-home-nav"
+          >
+            <Link href="/inbox">
               <Home className="w-4 h-4" />
               <span>Dashboard</span>
-            </Button>
-          </Link>
+            </Link>
+          </Button>
         </div>
         <p className="text-gray-600 dark:text-gray-400">
           Manage your integrations and CRM preferences
