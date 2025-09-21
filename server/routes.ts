@@ -330,6 +330,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Gmail disconnect endpoint (matches frontend expectation)
+  app.post("/api/gmail/disconnect", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+
+      // Remove Gmail tokens from database
+      await storage.updateUserGmailTokens(userId, {
+        gmailConnected: false,
+        gmailAccessToken: "",
+        gmailRefreshToken: "",
+        gmailTokenExpiry: new Date(),
+        gmailEmail: "",
+      });
+
+      res.json({ message: "Gmail disconnected successfully" });
+    } catch (error) {
+      console.error("Error disconnecting Gmail:", error);
+      res.status(500).json({ message: "Failed to disconnect Gmail" });
+    }
+  });
+
   // Customer routes
   app.get("/api/customers", isAuthenticated, async (req, res) => {
     try {
