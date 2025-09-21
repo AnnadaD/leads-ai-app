@@ -163,7 +163,7 @@ export default function ConversationView() {
       </div>
 
       {/* Messages Area */}
-      <div className="flex-1 overflow-y-auto p-4 space-y-4" data-testid="messages-area">
+      <div className="flex-1 overflow-y-auto p-4 space-y-4 chat-messages" data-testid="messages-area">
         {messagesLoading ? (
           <div className="space-y-4">
             {[...Array(3)].map((_, i) => (
@@ -237,7 +237,7 @@ export default function ConversationView() {
           }}
           replyTo={replyData?.to || customer?.email || undefined}
           subject={replyData?.subject || (selectedThread.emailSubject ? `Re: ${selectedThread.emailSubject}` : undefined)}
-          gmailThreadId={replyData?.gmailThreadId || selectedThread.gmailThreadId}
+          gmailThreadId={replyData?.gmailThreadId || selectedThread.gmailThreadId || undefined}
         />
       ) : (
         <Composer 

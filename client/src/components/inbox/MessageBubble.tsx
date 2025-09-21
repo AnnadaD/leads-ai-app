@@ -230,12 +230,38 @@ export default function MessageBubble({
       
       <div className={`flex-1 ${isFromBusiness ? 'flex justify-end' : ''}`}>
         <div 
-          className={`rounded-lg p-3 max-w-xs ${
+          className={`rounded-lg p-3 ${
+            message.channel === 'email' ? 'max-w-md' : 'max-w-xs'
+          } ${
             isFromBusiness 
               ? 'bg-primary-500 text-white' 
               : 'bg-gray-100 dark:bg-neutral-700'
           }`}
         >
+          {/* Email Subject (for email messages) */}
+          {message.channel === 'email' && (message as any).emailSubject && (
+            <div className={`border-b pb-2 mb-3 ${
+              isFromBusiness 
+                ? 'border-primary-300' 
+                : 'border-gray-300 dark:border-gray-600'
+            }`}>
+              <div className={`text-xs font-medium ${
+                isFromBusiness 
+                  ? 'text-primary-100' 
+                  : 'text-gray-500 dark:text-gray-400'
+              }`}>
+                Subject
+              </div>
+              <div className={`text-sm font-semibold ${
+                isFromBusiness 
+                  ? 'text-white' 
+                  : 'text-gray-900 dark:text-white'
+              }`} data-testid={`email-subject-${message.id}`}>
+                {(message as any).emailSubject}
+              </div>
+            </div>
+          )}
+          
           {renderMediaContent()}
           {renderEmailAttachments()}
           
