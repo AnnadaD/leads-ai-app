@@ -350,69 +350,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Gmail attachment download endpoint
-  app.get('/api/messages/:messageId/attachments/:attachmentId', isAuthenticated, async (req: any, res) => {
-    try {
-      const { messageId, attachmentId } = req.params;
-      const userId = req.user.claims.sub;
-
-      // Security: Verify user owns this message
-      const message = await storage.getMessagesByThread(userId, '').then(messages => 
-        messages.find(m => m.id === messageId)
-      );
-
-      if (!message) {
-        return res.status(404).json({ message: "Message not found or access denied" });
-      }
-
-      if (message.channel !== 'email' || !message.gmailMessageId) {
-        return res.status(400).json({ message: "Not a Gmail message" });
-      }
-
-      // Find the attachment metadata
-      const attachments = (message.attachments || []) as Array<{
-        filename: string;
-        mimeType: string;
-        attachmentId: string;
-        size: number;
-      }>;
-
-      const attachment = attachments.find(att => att.attachmentId === attachmentId);
-      if (!attachment) {
-        return res.status(404).json({ message: "Attachment not found" });
-      }
-
-      // Set up Gmail client with user's tokens
-      const user = await storage.getUser(userId);
-      if (!user?.gmailAccessToken) {
-        return res.status(401).json({ message: "Gmail not connected" });
-      }
-
-      gmailClient.setCredentials({
-        access_token: user.gmailAccessToken,
-        refresh_token: user.gmailRefreshToken,
-      });
-
-      // Download attachment from Gmail
-      const attachmentData = await gmailClient.getAttachment(message.gmailMessageId, attachmentId);
-
-      // Sanitize filename to prevent header injection
-      const safeFilename = attachment.filename.replace(/[^\w\-_\.\s]/g, '_');
-
-      // Set proper headers for download
-      res.setHeader('Content-Type', attachment.mimeType || 'application/octet-stream');
-      res.setHeader('Content-Disposition', `attachment; filename="${safeFilename}"`);
-      res.setHeader('Content-Length', attachmentData.size);
-
-      // Send the file data
-      res.send(attachmentData.data);
-
-    } catch (error) {
-      console.error("Error downloading attachment:", error);
-      res.status(500).json({ message: "Failed to download attachment" });
-    }
-  });
-
   app.post('/api/messages', isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.claims.sub; // CRITICAL: Extract user ID
@@ -534,28 +471,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Invoice routes
-  app.get('/api/invoices', isAuthenticated, async (req, res) => {
-    try {
-      const customerId = req.query.customerId as string;
-      const invoices = await storage.getInvoices(customerId);
-      res.json(invoices);
-    } catch (error) {
-      console.error("Error fetching invoices:", error);
-      res.status(500).json({ message: "Failed to fetch invoices" });
-    }
-  });
+  // Invoice routes - temporarily disabled (schema not available)
+  // app.get('/api/invoices', isAuthenticated, async (req, res) => {
+  //   try {
+  //     const customerId = req.query.customerId as string;
+  //     const invoices = await storage.getInvoices(customerId);
+  //     res.json(invoices);
+  //   } catch (error) {
+  //     console.error("Error fetching invoices:", error);
+  //     res.status(500).json({ message: "Failed to fetch invoices" });
+  //   }
+  // });
 
-  app.post('/api/invoices', isAuthenticated, async (req, res) => {
-    try {
-      const invoiceData = insertInvoiceSchema.parse(req.body);
-      const invoice = await storage.createInvoice(invoiceData);
-      res.status(201).json(invoice);
-    } catch (error) {
-      console.error("Error creating invoice:", error);
-      res.status(400).json({ message: "Invalid invoice data" });
-    }
-  });
+  // app.post('/api/invoices', isAuthenticated, async (req, res) => {
+  //   try {
+  //     const invoiceData = insertInvoiceSchema.parse(req.body);
+  //     const invoice = await storage.createInvoice(invoiceData);
+  //     res.status(201).json(invoice);
+  //   } catch (error) {
+  //     console.error("Error creating invoice:", error);
+  //     res.status(400).json({ message: "Invalid invoice data" });
+  //   }
+  // });
 
   // Campaign routes
   app.get('/api/campaigns', isAuthenticated, async (req, res) => {
