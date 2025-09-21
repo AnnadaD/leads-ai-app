@@ -2,6 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { setupAuth, isAuthenticated } from "./replitAuth";
+import { GmailClient } from './gmail-api';
 import { 
   insertCustomerSchema,
   insertThreadSchema,
@@ -204,12 +205,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Exchange code for tokens
       const tokens = await gmailClient.getTokens(code as string);
 
+      // Get user email from tokens
+      const gmailClientTemp = new GmailClient();
+      gmailClientTemp.setTokens({
+        access_token: tokens.access_token,
+        refresh_token: tokens.refresh_token,
+        expiry_date: tokens.expiry_date
+      });
+      const userInfo = await gmailClientTemp.getProfile();
+      
       // Store tokens in database
-      await storage.updateUserGmailConfig(userId, {
-        isConnected: true,
+      await storage.updateUserGmailTokens(userId, {
+        gmailConnected: true,
         gmailAccessToken: tokens.access_token,
         gmailRefreshToken: tokens.refresh_token,
-        gmailTokenExpiry: tokens.expiry_date ? new Date(tokens.expiry_date) : undefined,
+        gmailTokenExpiry: tokens.expiry_date ? new Date(tokens.expiry_date) : new Date(),
+        gmailEmail: userInfo.emailAddress,
       });
 
       console.log(`Gmail connected successfully for user ${userId}`);
@@ -227,11 +238,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const userId = req.user.claims.sub;
 
       // Remove Gmail tokens from database
-      await storage.updateUserGmailConfig(userId, {
-        isConnected: false,
-        gmailAccessToken: null,
-        gmailRefreshToken: null,
-        gmailTokenExpiry: null,
+      await storage.updateUserGmailTokens(userId, {
+        gmailConnected: false,
+        gmailAccessToken: '',
+        gmailRefreshToken: '',
+        gmailTokenExpiry: new Date(),
+        gmailEmail: '',
       });
 
       res.json({ message: "Gmail disconnected successfully" });
