@@ -3,6 +3,7 @@ import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { setupAuth, isAuthenticated } from "./replitAuth";
 import { GmailClient } from "./gmail-api";
+import { GmailSyncService } from "./gmail-sync";
 import {
   insertCustomerSchema,
   insertThreadSchema,
@@ -313,8 +314,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const userId = req.user.claims.sub;
       const { maxResults = 50, syncAll = false } = req.body || {};
       
-      // Import the sync service
-      const { GmailSyncService } = require('./gmail-sync');
+      // Create the sync service instance
       const gmailSync = new GmailSyncService();
       
       const result = await gmailSync.syncUserEmails(userId, { maxResults, syncAll });
