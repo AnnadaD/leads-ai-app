@@ -5,6 +5,28 @@ import { Check, CheckCheck, Download, Play, FileText } from "lucide-react";
 import { format } from 'date-fns';
 import type { Message, Customer } from "@shared/schema";
 
+// Utility function to convert HTML to plain text with better formatting
+function htmlToPlainText(html: string): string {
+  if (!html) return '';
+  
+  // First, handle block elements that should become line breaks
+  let text = html
+    .replace(/<\/?(p|div|br|li|h[1-6]|blockquote)[^>]*>/gi, '\n')  // Block elements to newlines
+    .replace(/<\/li>/gi, '\n')                                      // List items end with newlines
+    .replace(/<[^>]*>/g, ' ')                                       // Remove remaining HTML tags
+    .replace(/&nbsp;/g, ' ')                                        // Replace &nbsp; with space
+    .replace(/&amp;/g, '&')                                         // Replace &amp; with &
+    .replace(/&lt;/g, '<')                                          // Replace &lt; with <
+    .replace(/&gt;/g, '>')                                          // Replace &gt; with >
+    .replace(/&quot;/g, '"')                                        // Replace &quot; with "
+    .replace(/&#39;/g, "'")                                         // Replace &#39; with '
+    .replace(/[ \t]+/g, ' ')                                        // Replace multiple spaces with single space
+    .replace(/\n\s*\n/g, '\n')                                      // Replace multiple newlines with single
+    .replace(/^\s+|\s+$/g, '');                                     // Remove leading/trailing whitespace
+  
+  return text;
+}
+
 interface MessageBubbleProps {
   message: Message;
   customer?: Customer;
@@ -168,12 +190,12 @@ export default function MessageBubble({
           {renderEmailAttachments()}
           
           {message.text && (
-            <p className={`text-sm ${
+            <p className={`text-sm whitespace-pre-wrap ${
               isFromBusiness 
                 ? 'text-white' 
                 : 'text-gray-900 dark:text-white'
             }`} data-testid={`message-text-${message.id}`}>
-              {message.text}
+              {htmlToPlainText(message.text)}
             </p>
           )}
           

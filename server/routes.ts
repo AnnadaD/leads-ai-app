@@ -335,6 +335,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const userId = req.user.claims.sub;
 
+      // Remove all Gmail threads and associated data first
+      const deletedCount = await storage.deleteThreadsByTag(userId, "gmail");
+      console.log(`Deleted ${deletedCount} Gmail threads for user ${userId}`);
+
       // Remove Gmail tokens from database
       await storage.updateUserGmailTokens(userId, {
         gmailConnected: false,
@@ -344,7 +348,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         gmailEmail: "",
       });
 
-      res.json({ message: "Gmail disconnected successfully" });
+      res.json({ 
+        message: "Gmail disconnected successfully",
+        deletedThreads: deletedCount
+      });
     } catch (error) {
       console.error("Error disconnecting Gmail:", error);
       res.status(500).json({ message: "Failed to disconnect Gmail" });
