@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -76,6 +76,12 @@ export default function EmailComposer({
 
   const { toast } = useToast();
   const queryClient = useQueryClient();
+
+  // Sync internal state when props change (e.g., when reply data is cleared)
+  useEffect(() => {
+    setTo(replyTo || '');
+    setSubject(initialSubject || '');
+  }, [replyTo, initialSubject]);
 
   // Fetch email templates
   const { data: emailTemplates = [] } = useQuery({
