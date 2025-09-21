@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import EntityChip from "@/components/common/EntityChip";
 import { Check, CheckCheck, Download, Play, FileText, Reply } from "lucide-react";
 import { format } from 'date-fns';
+import DOMPurify from 'dompurify';
 import type { Message, Customer } from "@shared/schema";
 
 // Utility function to convert HTML to plain text with better formatting
@@ -25,6 +26,33 @@ function htmlToPlainText(html: string): string {
     .replace(/^\s+|\s+$/g, '');                                     // Remove leading/trailing whitespace
   
   return text;
+}
+
+// Function to safely render HTML content for email messages
+function renderFormattedContent(message: Message) {
+  // For email messages with HTML content, render HTML safely
+  if (message.channel === 'email' && (message as any).htmlContent) {
+    const sanitizedHtml = DOMPurify.sanitize((message as any).htmlContent, {
+      ALLOWED_TAGS: ['p', 'br', 'strong', 'b', 'em', 'i', 'u', 'span', 'div', 'a', 'ul', 'ol', 'li', 'blockquote', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6'],
+      ALLOWED_ATTR: ['href', 'target', 'style']
+    });
+    
+    return (
+      <div 
+        className="email-content"
+        dangerouslySetInnerHTML={{ __html: sanitizedHtml }}
+        style={{
+          // Override styles to match message bubble theme
+          color: 'inherit',
+          fontSize: '0.875rem',
+          lineHeight: '1.25rem'
+        }}
+      />
+    );
+  }
+  
+  // For WhatsApp messages or emails without HTML content, use plain text
+  return message.text ? htmlToPlainText(message.text) : '';
 }
 
 interface MessageBubbleProps {
@@ -211,14 +239,18 @@ export default function MessageBubble({
           {renderMediaContent()}
           {renderEmailAttachments()}
           
-          {message.text && (
-            <p className={`text-sm whitespace-pre-wrap ${
+          {(message.text || (message as any).htmlContent) && (
+            <div className={`text-sm ${
               isFromBusiness 
                 ? 'text-white' 
                 : 'text-gray-900 dark:text-white'
             }`} data-testid={`message-text-${message.id}`}>
-              {htmlToPlainText(message.text)}
-            </p>
+              {typeof renderFormattedContent(message) === 'string' ? (
+                <p className="whitespace-pre-wrap">{renderFormattedContent(message)}</p>
+              ) : (
+                renderFormattedContent(message)
+              )}
+            </div>
           )}
           
           {/* Entity Chips */}
