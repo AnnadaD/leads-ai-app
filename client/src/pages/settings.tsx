@@ -15,8 +15,11 @@ import {
   Unlink,
   Download,
   User,
-  MessageSquare
+  MessageSquare,
+  Home,
+  ArrowLeft
 } from "lucide-react";
+import { Link } from "wouter";
 import { formatDistanceToNow } from "date-fns";
 
 export default function Settings() {
@@ -155,9 +158,19 @@ export default function Settings() {
     <div className="container mx-auto py-8 px-4 max-w-4xl" data-testid="settings-page">
       {/* Page Header */}
       <div className="mb-8">
-        <div className="flex items-center space-x-3 mb-2">
-          <SettingsIcon className="w-8 h-8 text-blue-600" />
-          <h1 className="text-3xl font-bold text-gray-900 dark:text-white">Settings</h1>
+        <div className="flex items-center justify-between mb-4">
+          <div className="flex items-center space-x-3">
+            <SettingsIcon className="w-8 h-8 text-blue-600" />
+            <h1 className="text-3xl font-bold text-gray-900 dark:text-white">Settings</h1>
+          </div>
+          
+          {/* Home Navigation */}
+          <Link href="/inbox" data-testid="button-home-nav">
+            <Button variant="outline" className="flex items-center space-x-2 hover:bg-gray-50 dark:hover:bg-gray-800">
+              <Home className="w-4 h-4" />
+              <span>Dashboard</span>
+            </Button>
+          </Link>
         </div>
         <p className="text-gray-600 dark:text-gray-400">
           Manage your integrations and CRM preferences
