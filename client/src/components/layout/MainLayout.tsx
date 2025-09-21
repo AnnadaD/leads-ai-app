@@ -37,15 +37,25 @@ export default function MainLayout({ children }: MainLayoutProps) {
       {/* Footer */}
       <footer className="bg-white dark:bg-neutral-800 border-t border-gray-200 dark:border-neutral-700 px-4 py-3 flex-shrink-0" data-testid="app-footer">
         <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between space-y-2 sm:space-y-0">
-          <div className="flex items-center space-x-6 text-sm text-gray-600 dark:text-gray-400">
-            <div className="flex items-center space-x-1">
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-gray-600 dark:text-gray-400">
+            <a 
+              href="mailto:support@crm360.com" 
+              className="flex items-center space-x-1 hover:text-gray-900 dark:hover:text-white transition-colors"
+              data-testid="footer-email-contact"
+              aria-label="Email support"
+            >
               <Mail className="w-4 h-4" />
               <span>support@crm360.com</span>
-            </div>
-            <div className="flex items-center space-x-1">
+            </a>
+            <a 
+              href="tel:+918001234567" 
+              className="flex items-center space-x-1 hover:text-gray-900 dark:hover:text-white transition-colors"
+              data-testid="footer-phone-contact"
+              aria-label="Call support"
+            >
               <Phone className="w-4 h-4" />
-              <span>+91 (800) 123-4567</span>
-            </div>
+              <span>1800-123-4567</span>
+            </a>
             <div className="flex items-center space-x-1">
               <MapPin className="w-4 h-4" />
               <span>Mumbai, India</span>
@@ -55,7 +65,9 @@ export default function MainLayout({ children }: MainLayoutProps) {
           <div className="flex items-center space-x-4 text-sm text-gray-600 dark:text-gray-400">
             <span>© 2024 CRM360. All rights reserved.</span>
             <a 
-              href="#" 
+              href="https://crm360.com/privacy" 
+              target="_blank"
+              rel="noopener noreferrer"
               className="hover:text-gray-900 dark:hover:text-white transition-colors flex items-center space-x-1"
               data-testid="link-privacy"
             >
@@ -63,7 +75,9 @@ export default function MainLayout({ children }: MainLayoutProps) {
               <ExternalLink className="w-3 h-3" />
             </a>
             <a 
-              href="#" 
+              href="https://crm360.com/terms" 
+              target="_blank"
+              rel="noopener noreferrer"
               className="hover:text-gray-900 dark:hover:text-white transition-colors flex items-center space-x-1"
               data-testid="link-terms"
             >
