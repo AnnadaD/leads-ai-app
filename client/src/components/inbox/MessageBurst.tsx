@@ -5,9 +5,14 @@ interface MessageBurstProps {
   messages: Message[];
   sender: 'business' | 'customer';
   customer?: Customer;
+  onReply?: (replyData: {
+    to: string;
+    subject: string;
+    gmailThreadId?: string;
+  }) => void;
 }
 
-export default function MessageBurst({ messages, sender, customer }: MessageBurstProps) {
+export default function MessageBurst({ messages, sender, customer, onReply }: MessageBurstProps) {
   if (!messages.length) return null;
 
   return (
@@ -22,6 +27,7 @@ export default function MessageBurst({ messages, sender, customer }: MessageBurs
           customer={customer}
           showAvatar={index === 0} // Only show avatar for first message in burst
           showTimestamp={index === messages.length - 1} // Only show timestamp for last message in burst
+          onReply={onReply}
         />
       ))}
     </div>

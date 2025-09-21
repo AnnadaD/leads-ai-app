@@ -20,6 +20,11 @@ export default function ConversationView() {
   const { selectedThread } = useInboxStore();
   const { isAuthenticated } = useAuth();
   const [showAIPanel, setShowAIPanel] = useState(true);
+  const [replyData, setReplyData] = useState<{
+    to?: string;
+    subject?: string;
+    gmailThreadId?: string;
+  } | null>(null);
 
   // Fetch customer data
   const { data: customer } = useQuery({
@@ -69,6 +74,11 @@ export default function ConversationView() {
   };
 
   const slaInfo = formatSLATime(selectedThread.lastUpdated?.toString() || new Date().toISOString());
+
+  // Handle reply to specific email
+  const handleReply = (replyToData: { to: string; subject: string; gmailThreadId?: string }) => {
+    setReplyData(replyToData);
+  };
 
   return (
     <div className="flex flex-col h-full" data-testid="conversation-view">
@@ -178,6 +188,7 @@ export default function ConversationView() {
                 messages={burst.messages}
                 sender={burst.sender}
                 customer={customer}
+                onReply={handleReply}
               />
             ))}
           </div>
@@ -220,10 +231,13 @@ export default function ConversationView() {
           threadId={selectedThread.id}
           customerId={selectedThread.customerId}
           channel={selectedThread.channel}
-          onMessageSent={refetchMessages}
-          replyTo={customer?.email || undefined}
-          subject={selectedThread.emailSubject ? `Re: ${selectedThread.emailSubject}` : undefined}
-          gmailThreadId={selectedThread.gmailThreadId}
+          onMessageSent={() => {
+            refetchMessages();
+            setReplyData(null); // Clear reply data after sending
+          }}
+          replyTo={replyData?.to || customer?.email || undefined}
+          subject={replyData?.subject || (selectedThread.emailSubject ? `Re: ${selectedThread.emailSubject}` : undefined)}
+          gmailThreadId={replyData?.gmailThreadId || selectedThread.gmailThreadId}
         />
       ) : (
         <Composer 

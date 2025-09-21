@@ -1,7 +1,7 @@
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import EntityChip from "@/components/common/EntityChip";
-import { Check, CheckCheck, Download, Play, FileText } from "lucide-react";
+import { Check, CheckCheck, Download, Play, FileText, Reply } from "lucide-react";
 import { format } from 'date-fns';
 import type { Message, Customer } from "@shared/schema";
 
@@ -32,13 +32,19 @@ interface MessageBubbleProps {
   customer?: Customer;
   showAvatar?: boolean;
   showTimestamp?: boolean;
+  onReply?: (replyData: {
+    to: string;
+    subject: string;
+    gmailThreadId?: string;
+  }) => void;
 }
 
 export default function MessageBubble({ 
   message, 
   customer, 
   showAvatar = false, 
-  showTimestamp = true 
+  showTimestamp = true,
+  onReply
 }: MessageBubbleProps) {
   const isFromBusiness = message.from === 'business';
   
@@ -165,6 +171,22 @@ export default function MessageBubble({
 
   const entities = extractEntities(message.text || undefined);
 
+  const handleReply = () => {
+    if (!onReply || message.channel !== 'email') return;
+    
+    // Extract reply information from the message
+    const replyTo = (message as any).emailFrom || customer?.email || '';
+    const originalSubject = (message as any).emailSubject || '';
+    const subject = originalSubject.startsWith('Re: ') ? originalSubject : `Re: ${originalSubject}`;
+    const gmailThreadId = (message as any).gmailThreadId;
+    
+    onReply({
+      to: replyTo,
+      subject,
+      gmailThreadId
+    });
+  };
+
   return (
     <div 
       className={`flex items-start space-x-3 ${isFromBusiness ? 'justify-end' : ''}`}
@@ -218,11 +240,27 @@ export default function MessageBubble({
           <div className={`flex items-center justify-between mt-2 ${
             isFromBusiness ? 'text-primary-100' : 'text-gray-500 dark:text-gray-400'
           }`}>
-            {showTimestamp && (
-              <div className="text-xs" data-testid={`message-time-${message.id}`}>
-                {formatTime(message.timestamp || new Date().toISOString())}
-              </div>
-            )}
+            <div className="flex items-center space-x-2">
+              {showTimestamp && (
+                <div className="text-xs" data-testid={`message-time-${message.id}`}>
+                  {formatTime(typeof message.timestamp === 'string' ? message.timestamp : new Date(message.timestamp || new Date()).toISOString())}
+                </div>
+              )}
+              
+              {/* Reply button for email messages from customers */}
+              {!isFromBusiness && message.channel === 'email' && onReply && (
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={handleReply}
+                  className="h-6 px-2 text-xs"
+                  data-testid={`button-reply-${message.id}`}
+                >
+                  <Reply className="w-3 h-3 mr-1" />
+                  Reply
+                </Button>
+              )}
+            </div>
             
             {isFromBusiness && (
               <div className="flex items-center space-x-1 ml-2">
