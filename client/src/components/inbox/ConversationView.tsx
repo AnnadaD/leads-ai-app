@@ -81,7 +81,7 @@ export default function ConversationView() {
   };
 
   return (
-    <div className="flex flex-col h-full" data-testid="conversation-view">
+    <div className="flex flex-col h-full min-h-0" data-testid="conversation-view">
       {/* Conversation Header */}
       <div className="p-4 border-b border-gray-200 dark:border-neutral-700">
         <div className="flex items-center justify-between mb-3">
