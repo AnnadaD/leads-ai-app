@@ -493,7 +493,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.log("Channel:", messageData.channel);
       console.log("Customer ID:", messageData.customerId);
 
-      const message = await storage.createMessage(userId, messageData);
+      const message = await storage.createMessage(userId, {
+        ...messageData,
+        userId // Add userId for type safety
+      });
 
       // If this is a business message to a WhatsApp thread, send it via WhatsApp API
       if (
@@ -961,13 +964,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
                     intent: analysis.intent as any,
                     sentiment: analysis.sentiment as any,
                     priorityScore: analysis.priorityScore,
-                    autoTags: analysis.autoTags,
-                    keyEntities: analysis.keyEntities,
+                    autoTags: analysis.autoTags || [],
+                    keyEntities: analysis.keyEntities || [],
                   });
 
                   // Update thread with AI tags and priority (with user isolation)
                   await storage.updateThread(userId, thread.id, {
-                    tags: [...(thread.tags || []), ...analysis.autoTags],
+                    tags: [...(thread.tags || []), ...(analysis.autoTags || [])],
                     priority:
                       analysis.priorityScore > 80
                         ? "p0"

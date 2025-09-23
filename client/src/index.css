@@ -234,7 +234,7 @@
   }
   
   .virtual-scroll {
-    @apply h-96 overflow-y-auto;
+    @apply overflow-y-auto;
   }
   
   .thread-item-selected {
