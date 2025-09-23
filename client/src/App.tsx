@@ -4,7 +4,6 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { useAuth } from "@/hooks/useAuth";
-import NotFound from "@/pages/not-found";
 import Landing from "@/pages/landing";
 import Inbox from "@/pages/inbox";
 import Customers from "@/pages/customers";
@@ -42,7 +41,6 @@ function Router() {
           <Route path="/campaigns" component={Campaigns} />
           <Route path="/settings" component={Settings} />
           <Route path="/whatsapp-setup" component={WhatsAppSetup} />
-          <Route component={NotFound} />
         </>
       )}
     </Switch>

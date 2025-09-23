@@ -1,35 +1,35 @@
-import { useState, useEffect, useRef } from 'react';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Button } from '@/components/ui/button';
-import { Textarea } from '@/components/ui/textarea';
-import { Badge } from '@/components/ui/badge';
-import { Card, CardContent } from '@/components/ui/card';
-import { cn } from '@/lib/utils';
-import { useAuth } from '@/hooks/useAuth';
-import { useToast } from '@/hooks/use-toast';
-import { apiRequest } from '@/lib/queryClient';
-import ChannelIcon from '@/components/common/ChannelIcon';
-import { 
-  MessageSquare, 
-  Phone, 
-  Mail, 
-  MoreVertical, 
-  Send, 
-  Sparkles, 
-  Copy, 
-  CheckCircle, 
-  ChevronDown, 
+import { useState, useEffect, useRef } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent } from "@/components/ui/card";
+import { cn } from "@/lib/utils";
+import { useAuth } from "@/hooks/useAuth";
+import { useToast } from "@/hooks/use-toast";
+import { apiRequest } from "@/lib/queryClient";
+import ChannelIcon from "@/components/common/ChannelIcon";
+import {
+  MessageSquare,
+  Phone,
+  Mail,
+  MoreVertical,
+  Send,
+  Sparkles,
+  Copy,
+  CheckCircle,
+  ChevronDown,
   ChevronUp,
   Brain,
-  FileText
-} from 'lucide-react';
-import { formatDistanceToNow } from 'date-fns';
+  FileText,
+} from "lucide-react";
+import { formatDistanceToNow } from "date-fns";
 import {
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
-} from '@/components/ui/collapsible';
-import CustomerDetailsModal from './CustomerDetailsModal';
+} from "@/components/ui/collapsible";
+import CustomerDetailsModal from "./CustomerDetailsModal";
 
 interface PanelCProps {
   selectedThreadId?: string | null;
@@ -40,15 +40,15 @@ interface Customer {
   name: string;
   phone?: string;
   email?: string;
-  channel: 'whatsapp' | 'email';
+  channel: "whatsapp" | "email";
 }
 
 interface Thread {
   id: string;
   customerId: string;
-  channel: 'whatsapp' | 'email';
+  channel: "whatsapp" | "email";
   subject?: string;
-  priority: 'p0' | 'p1' | 'p2';
+  priority: "p0" | "p1" | "p2";
   status: string;
   unreadCount: number;
   lastUpdated: string;
@@ -59,10 +59,10 @@ interface Message {
   id: string;
   threadId: string;
   customerId?: string;
-  from: 'customer' | 'business';
+  from: "customer" | "business";
   text?: string;
   timestamp: string;
-  channel: 'whatsapp' | 'email';
+  channel: "whatsapp" | "email";
 }
 
 interface AiTriage {
@@ -74,7 +74,7 @@ interface AiTriage {
 }
 
 interface AiSuggestion {
-  type: 'quick' | 'empathetic' | 'informative';
+  type: "quick" | "empathetic" | "informative";
   text: string;
 }
 
@@ -82,20 +82,23 @@ export default function PanelC({ selectedThreadId }: PanelCProps) {
   const { isAuthenticated } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const [replyText, setReplyText] = useState('');
+  const [replyText, setReplyText] = useState("");
   const [summaryExpanded, setSummaryExpanded] = useState(false);
   const [showCustomerDetails, setShowCustomerDetails] = useState(false);
   const [showSummary, setShowSummary] = useState(false);
 
   // Fetch messages for selected thread
   const { data: messages, isLoading: messagesLoading } = useQuery<Message[]>({
-    queryKey: ['threads', selectedThreadId, 'messages'],
+    queryKey: ["threads", selectedThreadId, "messages"],
     queryFn: async () => {
       if (!selectedThreadId) return [];
-      const response = await fetch(`/api/threads/${selectedThreadId}/messages`, {
-        credentials: 'include',
-      });
-      if (!response.ok) throw new Error('Failed to fetch messages');
+      const response = await fetch(
+        `/api/threads/${selectedThreadId}/messages`,
+        {
+          credentials: "include",
+        },
+      );
+      if (!response.ok) throw new Error("Failed to fetch messages");
       return response.json();
     },
     enabled: isAuthenticated && !!selectedThreadId,
@@ -103,20 +106,23 @@ export default function PanelC({ selectedThreadId }: PanelCProps) {
 
   // Fetch threads to get the selected one
   const { data: threads } = useQuery<Thread[]>({
-    queryKey: ['/api/threads'],
+    queryKey: ["/api/threads"],
     enabled: isAuthenticated,
   });
 
   // Fetch customer for selected thread
-  const selectedThread = threads?.find(t => t.id === selectedThreadId);
+  const selectedThread = threads?.find((t) => t.id === selectedThreadId);
   const { data: customer } = useQuery<Customer>({
-    queryKey: ['/api/customers', selectedThread?.customerId],
+    queryKey: ["/api/customers", selectedThread?.customerId],
     queryFn: async () => {
       if (!selectedThread?.customerId) return null;
-      const response = await fetch(`/api/customers/${selectedThread.customerId}`, {
-        credentials: 'include',
-      });
-      if (!response.ok) throw new Error('Failed to fetch customer');
+      const response = await fetch(
+        `/api/customers/${selectedThread.customerId}`,
+        {
+          credentials: "include",
+        },
+      );
+      if (!response.ok) throw new Error("Failed to fetch customer");
       return response.json();
     },
     enabled: isAuthenticated && !!selectedThread?.customerId,
@@ -124,67 +130,81 @@ export default function PanelC({ selectedThreadId }: PanelCProps) {
 
   // Fetch AI triage for selected thread
   const { data: aiTriage } = useQuery<AiTriage>({
-    queryKey: ['threads', selectedThreadId, 'ai-triage'],
+    queryKey: ["threads", selectedThreadId, "ai-triage"],
     queryFn: async () => {
       if (!selectedThreadId) return null;
-      const response = await fetch(`/api/threads/${selectedThreadId}/ai-triage`, {
-        credentials: 'include',
-      });
-      if (!response.ok) throw new Error('Failed to fetch AI triage');
+      const response = await fetch(
+        `/api/threads/${selectedThreadId}/ai-triage`,
+        {
+          credentials: "include",
+        },
+      );
+      if (!response.ok) throw new Error("Failed to fetch AI triage");
       return response.json();
     },
     enabled: isAuthenticated && !!selectedThreadId,
   });
 
   // Debounced AI suggestions with caching
-  const { data: aiSuggestions, isLoading: aiSuggestionsLoading } = useQuery<AiSuggestion[]>({
-    queryKey: ['/api/ai/suggest-replies', selectedThreadId, messages?.length],
+  const { data: aiSuggestions, isLoading: aiSuggestionsLoading } = useQuery<
+    AiSuggestion[]
+  >({
+    queryKey: ["/api/ai/suggest-replies", selectedThreadId, messages?.length],
     queryFn: async () => {
       if (!messages || messages.length === 0) return [];
-      
+
       // Get the latest customer message to suggest replies for
       const latestCustomerMessage = messages
-        .filter(m => m.from === 'customer')
-        .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())[0];
-      
+        .filter((m) => m.from === "customer")
+        .sort(
+          (a, b) =>
+            new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime(),
+        )[0];
+
       if (!latestCustomerMessage?.text) return [];
-      
+
       // Add small delay to batch rapid conversation switches
-      await new Promise(resolve => setTimeout(resolve, 500));
-      
-      const response = await fetch('/api/ai/suggest-replies', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify({ 
+      await new Promise((resolve) => setTimeout(resolve, 500));
+
+      const response = await fetch("/api/ai/suggest-replies", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({
           messageText: latestCustomerMessage.text,
           context: {
             customerName: customer?.name,
             channel: selectedThread?.channel,
-            priority: aiTriage?.priority
-          }
-        })
+            priority: aiTriage?.priority,
+          },
+        }),
       });
-      if (!response.ok) throw new Error('Failed to get AI suggestions');
+      if (!response.ok) throw new Error("Failed to get AI suggestions");
       return response.json();
     },
-    enabled: isAuthenticated && !!selectedThreadId && !!messages && messages.length > 0,
+    enabled:
+      isAuthenticated &&
+      !!selectedThreadId &&
+      !!messages &&
+      messages.length > 0,
     staleTime: 5 * 60 * 1000, // Cache for 5 minutes
     gcTime: 10 * 60 * 1000, // Keep in cache for 10 minutes
     refetchOnWindowFocus: false,
   });
 
   // Cached thread summary with cache invalidation
-  const { data: threadSummary, refetch: refetchSummary } = useQuery<{ summary: string }>({
-    queryKey: ['summary', selectedThreadId],
+  const { data: threadSummary, refetch: refetchSummary } = useQuery<{
+    summary: string;
+  }>({
+    queryKey: ["summary", selectedThreadId],
     queryFn: async () => {
-      const response = await fetch('/api/ai/summarize-thread', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify({ threadId: selectedThreadId })
+      const response = await fetch("/api/ai/summarize-thread", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ threadId: selectedThreadId }),
       });
-      if (!response.ok) throw new Error('Failed to get thread summary');
+      if (!response.ok) throw new Error("Failed to get thread summary");
       return response.json();
     },
     enabled: isAuthenticated && !!selectedThreadId,
@@ -198,24 +218,26 @@ export default function PanelC({ selectedThreadId }: PanelCProps) {
     mutationFn: async (messageData: {
       threadId: string;
       customerId: string;
-      from: 'business';
+      from: "business";
       text: string;
-      channel: 'whatsapp' | 'email';
+      channel: "whatsapp" | "email";
     }) => {
-      const response = await apiRequest('POST', '/api/messages', messageData);
+      const response = await apiRequest("POST", "/api/messages", messageData);
       return response.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['threads', selectedThreadId, 'messages'] });
-      queryClient.invalidateQueries({ queryKey: ['/api/threads'] });
-      setReplyText('');
+      queryClient.invalidateQueries({
+        queryKey: ["threads", selectedThreadId, "messages"],
+      });
+      queryClient.invalidateQueries({ queryKey: ["/api/threads"] });
+      setReplyText("");
       toast({
         title: "Message sent",
         description: "Your reply has been sent successfully.",
       });
     },
     onError: (error) => {
-      console.error('Failed to send message:', error);
+      console.error("Failed to send message:", error);
       toast({
         title: "Error",
         description: "Failed to send message. Please try again.",
@@ -232,17 +254,17 @@ export default function PanelC({ selectedThreadId }: PanelCProps) {
     sendMessageMutation.mutate({
       threadId: selectedThreadId,
       customerId: selectedThread.customerId,
-      from: 'business',
+      from: "business",
       text: replyText.trim(),
       channel: selectedThread.channel,
     });
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
+    if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
       e.preventDefault();
       handleSendReply();
-    } else if (e.key === 'Enter' && e.shiftKey) {
+    } else if (e.key === "Enter" && e.shiftKey) {
       // Allow new line on Shift+Enter
       return;
     }
@@ -251,42 +273,45 @@ export default function PanelC({ selectedThreadId }: PanelCProps) {
   const handleAiSuggestionClick = (suggestion: AiSuggestion) => {
     setReplyText(suggestion.text);
   };
-  
+
   // UPI template insertion handler
   const handleInsertUPITemplate = () => {
     const upiTemplate = `💳 *UPI Payment Link*
 
-UPI ID: merchant@upi
-Amount: ₹[AMOUNT]
-Note: Payment for Order #[ORDER_ID]
+            UPI ID: merchant@upi
+            Amount: ₹[AMOUNT]
+            Note: Payment for Order #[ORDER_ID]
 
-🔗 Pay securely using this UPI link:
-upi://pay?pa=merchant@upi&am=[AMOUNT]&cu=INR&tn=Payment%20for%20Order%20[ORDER_ID]
+            🔗 Pay securely using this UPI link:
+            upi://pay?pa=merchant@upi&am=[AMOUNT]&cu=INR&tn=Payment%20for%20Order%20[ORDER_ID]
 
-✅ *How to pay:*
-1. Click the UPI link above
-2. Choose your UPI app (GPay, PhonePe, Paytm, etc.)
-3. Enter your UPI PIN to complete payment
+            ✅ *How to pay:*
+            1. Click the UPI link above
+            2. Choose your UPI app (GPay, PhonePe, Paytm, etc.)
+            3. Enter your UPI PIN to complete payment
 
-For any payment issues, please contact us immediately.`;
-    
+            For any payment issues, please contact us immediately.`;
+
     const currentText = replyText;
-    const newText = currentText ? `${currentText}\n\n${upiTemplate}` : upiTemplate;
+    const newText = currentText
+      ? `${currentText}\n\n${upiTemplate}`
+      : upiTemplate;
     setReplyText(newText);
-    
+
     toast({
       title: "UPI Template Added",
-      description: "UPI payment template has been inserted. Please update the amount and order ID.",
+      description:
+        "UPI payment template has been inserted. Please update the amount and order ID.",
     });
   };
 
   // Removed auto-scroll functionality to let user manually scroll
 
   const getSLAChipVariant = () => {
-    if (!aiTriage) return 'outline';
-    if (aiTriage.priority === 'p0') return 'destructive';
-    if (aiTriage.priority === 'p1') return 'secondary';
-    return 'outline';
+    if (!aiTriage) return "outline";
+    if (aiTriage.priority === "p0") return "destructive";
+    if (aiTriage.priority === "p1") return "secondary";
+    return "outline";
   };
 
   if (!selectedThreadId) {
@@ -294,9 +319,12 @@ For any payment issues, please contact us immediately.`;
       <div className="bg-zinc-50 flex items-center justify-center h-full">
         <div className="text-center">
           <MessageSquare className="h-16 w-16 mx-auto mb-4 text-zinc-300" />
-          <h3 className="text-lg font-medium text-zinc-600 mb-2">Select a conversation</h3>
+          <h3 className="text-lg font-medium text-zinc-600 mb-2">
+            Select a conversation
+          </h3>
           <p className="text-sm text-zinc-500 max-w-sm">
-            Choose a conversation from Panel B to start messaging and view details
+            Choose a conversation from Panel B to start messaging and view
+            details
           </p>
         </div>
       </div>
@@ -304,21 +332,21 @@ For any payment issues, please contact us immediately.`;
   }
 
   return (
-    <div className="chat-wrapper bg-zinc-50 h-full mobile-chat-container">
+    <div className="chat-wrapper bg-zinc-50 h-full min-h-0 mobile-chat-container flex flex-col">
       {/* Chat Header - Fixed (Hidden on mobile to prevent double headers) */}
       <div className="chat-header bg-white border-b border-zinc-200 px-4 py-3 flex-shrink-0 safe-area-top hidden md:block">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div 
-              className="cursor-pointer" 
+            <div
+              className="cursor-pointer"
               onClick={() => setShowCustomerDetails(true)}
               data-testid="button-customer-details"
             >
-              <ChannelIcon channel={selectedThread?.channel || 'whatsapp'} />
+              <ChannelIcon channel={selectedThread?.channel || "whatsapp"} />
             </div>
             <div>
               <h2 className="text-lg font-semibold text-zinc-900">
-                {customer?.name || 'Unknown Customer'}
+                {customer?.name || "Unknown Customer"}
               </h2>
               <div className="flex items-center gap-3 text-sm text-zinc-500">
                 {customer?.phone && (
@@ -338,9 +366,13 @@ For any payment issues, please contact us immediately.`;
           </div>
           <div className="flex items-center gap-2">
             <Badge variant={getSLAChipVariant()}>
-              SLA: {aiTriage?.priority?.toUpperCase() || 'OK'}
+              SLA: {aiTriage?.priority?.toUpperCase() || "OK"}
             </Badge>
-            <Badge variant={selectedThread?.priority === 'p0' ? 'destructive' : 'secondary'}>
+            <Badge
+              variant={
+                selectedThread?.priority === "p0" ? "destructive" : "secondary"
+              }
+            >
               {selectedThread?.priority?.toUpperCase()}
             </Badge>
             <Button variant="ghost" size="icon" className="h-8 w-8">
@@ -351,7 +383,7 @@ For any payment issues, please contact us immediately.`;
       </div>
 
       {/* Messages Area - Scrollable */}
-      <div className="chat-messages mobile-chat-messages mobile-scroll">
+      <div className="chat-messages mobile-chat-messages mobile-scroll flex-1 min-h-0 overflow-y-auto px-4 py-4">
         {messagesLoading ? (
           <div className="flex items-center justify-center h-64">
             <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
@@ -363,25 +395,31 @@ For any payment issues, please contact us immediately.`;
                 key={message.id}
                 className={cn(
                   "flex",
-                  message.from === 'business' ? 'justify-end' : 'justify-start'
+                  message.from === "business" ? "justify-end" : "justify-start",
                 )}
               >
                 <div
                   className={cn(
                     "max-w-[65%] rounded-2xl px-4 py-2.5 shadow-sm",
-                    message.from === 'business'
-                      ? 'bg-blue-600 text-white rounded-br-md'
-                      : 'bg-white border border-zinc-200 text-zinc-900 rounded-bl-md'
+                    message.from === "business"
+                      ? "bg-blue-600 text-white rounded-br-md"
+                      : "bg-white border border-zinc-200 text-zinc-900 rounded-bl-md",
                   )}
                 >
                   <p className="text-sm leading-relaxed whitespace-pre-wrap">
                     {message.text}
                   </p>
-                  <div className={cn(
-                    "text-xs mt-2 opacity-70",
-                    message.from === 'business' ? 'text-blue-100' : 'text-zinc-500'
-                  )}>
-                    {formatDistanceToNow(new Date(message.timestamp), { addSuffix: true })}
+                  <div
+                    className={cn(
+                      "text-xs mt-2 opacity-70",
+                      message.from === "business"
+                        ? "text-blue-100"
+                        : "text-zinc-500",
+                    )}
+                  >
+                    {formatDistanceToNow(new Date(message.timestamp), {
+                      addSuffix: true,
+                    })}
                   </div>
                 </div>
               </div>
@@ -407,9 +445,9 @@ For any payment issues, please contact us immediately.`;
                 </span>
                 {aiSuggestions.slice(0, 3).map((suggestion, index) => {
                   const getVariant = () => {
-                    if (suggestion.type === 'quick') return 'default';
-                    if (suggestion.type === 'empathetic') return 'secondary';
-                    return 'outline';
+                    if (suggestion.type === "quick") return "default";
+                    if (suggestion.type === "empathetic") return "secondary";
+                    return "outline";
                   };
 
                   return (
@@ -419,10 +457,12 @@ For any payment issues, please contact us immediately.`;
                       size="sm"
                       className="h-8 rounded-full text-xs"
                       onClick={() => handleAiSuggestionClick(suggestion)}
-                      disabled={sendMessageMutation.isPending || aiSuggestionsLoading}
+                      disabled={
+                        sendMessageMutation.isPending || aiSuggestionsLoading
+                      }
                     >
                       {suggestion.text.slice(0, 40)}
-                      {suggestion.text.length > 40 && '...'}
+                      {suggestion.text.length > 40 && "..."}
                     </Button>
                   );
                 })}
@@ -431,46 +471,46 @@ For any payment issues, please contact us immediately.`;
           </div>
         )}
 
-        {/* Thread Summary removed - now only in AI side panel */}
-
-        {/* Conversation Summary removed - now only in AI side panel */}
-        
         {/* Composer - Fixed Input Bar */}
         <div className="chat-input mobile-chat-input border-t border-zinc-200 bg-white">
-        <div className="max-w-4xl mx-auto">
-          <div className="flex gap-3">
-            <div className="flex-1">
-              <Textarea
-                value={replyText}
-                onChange={(e) => setReplyText(e.target.value)}
-                onKeyDown={handleKeyDown}
-                placeholder="Type your message... (supports Hindi, English, Hinglish)"
-                className="min-h-[60px] max-h-[100px] resize-none border-zinc-200 focus:border-blue-600 focus:ring-blue-600"
-                disabled={sendMessageMutation.isPending}
-                data-testid="textarea-message-composer"
-              />
-              <div className="flex items-center justify-between mt-2">
-                <div className="flex items-center gap-2">
-                  <Button variant="ghost" size="sm" className="h-8 text-xs text-zinc-500">
-                    <FileText className="h-3 w-3 mr-1" />
-                    Templates
-                  </Button>
-                </div>
-                <div className="text-xs text-zinc-400">
-                  Cmd+Enter to send, Shift+Enter for new line
+          <div className="max-w-4xl mx-auto">
+            <div className="flex gap-3">
+              <div className="flex-1">
+                <Textarea
+                  value={replyText}
+                  onChange={(e) => setReplyText(e.target.value)}
+                  onKeyDown={handleKeyDown}
+                  placeholder="Type your message... (supports Hindi, English, Hinglish)"
+                  className="min-h-[60px] max-h-[100px] resize-none border-zinc-200 focus:border-blue-600 focus:ring-blue-600"
+                  disabled={sendMessageMutation.isPending}
+                  data-testid="textarea-message-composer"
+                />
+                <div className="flex items-center justify-between mt-2">
+                  <div className="flex items-center gap-2">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="h-8 text-xs text-zinc-500"
+                    >
+                      <FileText className="h-3 w-3 mr-1" />
+                      Templates
+                    </Button>
+                  </div>
+                  <div className="text-xs text-zinc-400">
+                    Cmd+Enter to send, Shift+Enter for new line
+                  </div>
                 </div>
               </div>
+              <Button
+                onClick={handleSendReply}
+                disabled={!replyText.trim() || sendMessageMutation.isPending}
+                className="h-[60px] px-4"
+                data-testid="button-send-message"
+              >
+                <Send className="h-4 w-4 mr-2" />
+                Send
+              </Button>
             </div>
-            <Button
-              onClick={handleSendReply}
-              disabled={!replyText.trim() || sendMessageMutation.isPending}
-              className="h-[60px] px-4"
-              data-testid="button-send-message"
-            >
-              <Send className="h-4 w-4 mr-2" />
-              Send
-            </Button>
-          </div>
           </div>
         </div>
       </div>
