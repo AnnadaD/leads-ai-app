@@ -20,6 +20,11 @@ export default function ConversationView() {
   const { selectedThread } = useInboxStore();
   const { isAuthenticated } = useAuth();
   const [showAIPanel, setShowAIPanel] = useState(true);
+  const [replyData, setReplyData] = useState<{
+    to?: string;
+    subject?: string;
+    gmailThreadId?: string;
+  } | null>(null);
 
   // Fetch customer data
   const { data: customer } = useQuery({
@@ -70,8 +75,13 @@ export default function ConversationView() {
 
   const slaInfo = formatSLATime(selectedThread.lastUpdated?.toString() || new Date().toISOString());
 
+  // Handle reply to specific email
+  const handleReply = (replyToData: { to: string; subject: string; gmailThreadId?: string }) => {
+    setReplyData(replyToData);
+  };
+
   return (
-    <div className="flex flex-col h-full" data-testid="conversation-view">
+    <div className="flex flex-col h-full min-h-0" data-testid="conversation-view">
       {/* Conversation Header */}
       <div className="p-4 border-b border-gray-200 dark:border-neutral-700">
         <div className="flex items-center justify-between mb-3">
@@ -152,8 +162,8 @@ export default function ConversationView() {
         </div>
       </div>
 
-      {/* Messages Area */}
-      <div className="flex-1 overflow-y-auto p-4 space-y-4" data-testid="messages-area">
+      {/* Messages Area - Scrollable */}
+      <div className="flex-1 overflow-y-auto min-h-0 p-4 space-y-4 chat-messages" data-testid="messages-area">
         {messagesLoading ? (
           <div className="space-y-4">
             {[...Array(3)].map((_, i) => (
@@ -178,6 +188,7 @@ export default function ConversationView() {
                 messages={burst.messages}
                 sender={burst.sender}
                 customer={customer}
+                onReply={handleReply}
               />
             ))}
           </div>
@@ -220,10 +231,13 @@ export default function ConversationView() {
           threadId={selectedThread.id}
           customerId={selectedThread.customerId}
           channel={selectedThread.channel}
-          onMessageSent={refetchMessages}
-          replyTo={customer?.email || undefined}
-          subject={selectedThread.emailSubject ? `Re: ${selectedThread.emailSubject}` : undefined}
-          gmailThreadId={selectedThread.gmailThreadId}
+          onMessageSent={() => {
+            refetchMessages();
+            setReplyData(null); // Clear reply data after sending
+          }}
+          replyTo={replyData?.to || customer?.email || undefined}
+          subject={replyData?.subject || (selectedThread.emailSubject ? `Re: ${selectedThread.emailSubject}` : undefined)}
+          gmailThreadId={replyData?.gmailThreadId || selectedThread.gmailThreadId || undefined}
         />
       ) : (
         <Composer 

@@ -31,7 +31,7 @@ import {
   type InsertWhatsappConfig,
 } from "@shared/schema";
 import { db } from "./db";
-import { eq, desc, and, or, ilike, sql, count } from "drizzle-orm";
+import { eq, desc, and, or, ilike, sql, count, inArray, isNotNull } from "drizzle-orm";
 
 export interface IStorage {
   // User operations (required for Replit Auth)
@@ -78,6 +78,7 @@ export interface IStorage {
   getThread(userId: string, id: string): Promise<Thread | undefined>;
   createThread(userId: string, thread: InsertThread): Promise<Thread>;
   updateThread(userId: string, id: string, thread: Partial<InsertThread>): Promise<Thread>;
+  deleteThreadsByTag(userId: string, tag: string): Promise<number>;
 
   // Message operations
   getMessagesByThread(userId: string, threadId: string): Promise<Message[]>;
@@ -319,6 +320,54 @@ export class DatabaseStorage implements IStorage {
       .where(and(eq(threads.id, id), eq(threads.userId, userId)))
       .returning();
     return updatedThread;
+  }
+
+  async deleteThreadsByTag(userId: string, tag: string): Promise<number> {
+    // For Gmail disconnect, use reliable gmailThreadId check (portable across all databases)
+    const threadsToDelete = await db
+      .select({ id: threads.id })
+      .from(threads)
+      .where(and(
+        eq(threads.userId, userId),
+        eq(threads.channel, 'email'),
+        isNotNull(threads.gmailThreadId)
+      ));
+
+    if (threadsToDelete.length === 0) {
+      return 0;
+    }
+
+    const threadIds = threadsToDelete.map(t => t.id);
+
+    // Delete associated messages first (foreign key constraint)
+    await db.delete(messages).where(
+      and(
+        eq(messages.userId, userId),
+        inArray(messages.threadId, threadIds)
+      )
+    );
+
+    // Delete associated AI triage data
+    await db.delete(aiTriage).where(
+      inArray(aiTriage.threadId, threadIds)
+    );
+
+    // Delete associated AI summaries
+    await db.delete(aiSummaries).where(
+      inArray(aiSummaries.threadId, threadIds)
+    );
+
+    // Finally delete the threads themselves
+    const deletedThreads = await db
+      .delete(threads)
+      .where(and(
+        eq(threads.userId, userId),
+        eq(threads.channel, 'email'),
+        isNotNull(threads.gmailThreadId)
+      ))
+      .returning();
+
+    return deletedThreads.length;
   }
 
   // Message operations

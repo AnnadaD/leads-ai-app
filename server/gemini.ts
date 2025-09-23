@@ -64,8 +64,18 @@ Respond with JSON in this format:
 
     const rawJson = response.text;
     if (rawJson) {
-      const analysis: MessageAnalysis = JSON.parse(rawJson);
-      return analysis;
+      try {
+        const analysis: MessageAnalysis = JSON.parse(rawJson);
+        // Validate required fields
+        if (analysis.intent && analysis.sentiment) {
+          return analysis;
+        } else {
+          throw new Error("Invalid analysis structure");
+        }
+      } catch (parseError) {
+        console.error("JSON parse error for analysis:", parseError, "Raw response:", rawJson?.substring(0, 200));
+        throw parseError;
+      }
     } else {
       throw new Error("Empty response from Gemini");
     }
@@ -153,8 +163,18 @@ Analyze this customer service conversation and provide the summary in the reques
 
     const rawJson = response.text;
     if (rawJson) {
-      const analysis: ThreadSummary = JSON.parse(rawJson);
-      return analysis;
+      try {
+        const analysis: ThreadSummary = JSON.parse(rawJson);
+        // Validate required fields
+        if (analysis.summary && analysis.keyPoints && analysis.nextAction) {
+          return analysis;
+        } else {
+          throw new Error("Invalid summary structure");
+        }
+      } catch (parseError) {
+        console.error("JSON parse error for summary:", parseError, "Raw response:", rawJson?.substring(0, 200));
+        throw parseError;
+      }
     } else {
       throw new Error("Empty response from Gemini");
     }
@@ -205,7 +225,18 @@ Provide 3 different reply options as a JSON array of strings.`;
 
     const rawJson = response.text;
     if (rawJson) {
-      return JSON.parse(rawJson);
+      try {
+        const replies = JSON.parse(rawJson);
+        // Validate it's an array of strings
+        if (Array.isArray(replies) && replies.length > 0) {
+          return replies.filter(r => typeof r === 'string' && r.trim().length > 0);
+        } else {
+          throw new Error("Invalid replies structure");
+        }
+      } catch (parseError) {
+        console.error("JSON parse error for replies:", parseError, "Raw response:", rawJson?.substring(0, 200));
+        throw parseError;
+      }
     } else {
       throw new Error("Empty response from Gemini");
     }

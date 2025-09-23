@@ -10,10 +10,10 @@ export default function UnifiedInbox() {
   const [conversationWidth, setConversationWidth] = useState(500);
 
   return (
-    <div className="flex h-full overflow-hidden" data-testid="unified-inbox">
+    <div className="flex h-full min-h-0 min-w-0" data-testid="unified-inbox">
       {/* Left Sidebar - Filters & Queues */}
       <div 
-        className="bg-white dark:bg-neutral-800 border-r border-gray-200 dark:border-neutral-700 flex flex-col"
+        className="bg-white dark:bg-neutral-800 border-r border-gray-200 dark:border-neutral-700 flex flex-col min-h-0"
         style={{ width: `${sidebarWidth}px` }}
         data-testid="left-sidebar"
       >
@@ -21,13 +21,13 @@ export default function UnifiedInbox() {
       </div>
 
       {/* Center Panel - Thread List */}
-      <div className="flex-1 bg-white dark:bg-neutral-800 border-r border-gray-200 dark:border-neutral-700 flex flex-col min-w-0" data-testid="thread-list-panel">
+      <div className="flex-1 bg-white dark:bg-neutral-800 border-r border-gray-200 dark:border-neutral-700 flex flex-col min-w-0 min-h-0" data-testid="thread-list-panel">
         <ThreadList />
       </div>
 
       {/* Right Panel - Conversation View */}
       <div 
-        className="bg-white dark:bg-neutral-800 flex flex-col"
+        className="bg-white dark:bg-neutral-800 flex flex-col min-h-0 min-w-0"
         style={{ width: `${conversationWidth}px` }}
         data-testid="conversation-view-panel"
       >

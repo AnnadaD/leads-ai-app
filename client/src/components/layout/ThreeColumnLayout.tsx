@@ -1,5 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
-import { cn } from '@/lib/utils';
+import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent } from '@/components/ui/sheet';
 import { Menu, ArrowLeft } from 'lucide-react';
@@ -20,7 +19,7 @@ export default function ThreeColumnLayout({ selectedThreadId, onThreadSelect }: 
     const saved = localStorage.getItem('panelA-width');
     return saved ? parseInt(saved) : 280;
   });
-  
+
   const [panelBWidth, setPanelBWidth] = useState(() => {
     const saved = localStorage.getItem('panelB-width');
     return saved ? parseInt(saved) : 320;
@@ -94,8 +93,6 @@ export default function ThreeColumnLayout({ selectedThreadId, onThreadSelect }: 
     setMobileSidebarOpen(!mobileSidebarOpen);
   };
 
-  // Note: Sheet component handles background scroll locking automatically
-
   // Persist panel states
   useEffect(() => {
     localStorage.setItem('panelA-width', panelAWidth.toString());
@@ -121,7 +118,7 @@ export default function ThreeColumnLayout({ selectedThreadId, onThreadSelect }: 
   // Mobile-first responsive layout
   if (screenSize === 'mobile') {
     return (
-      <div className="h-full bg-zinc-50 overflow-hidden flex-1 flex flex-col">
+      <div className="h-full bg-zinc-50 overflow-hidden flex-1 flex flex-col min-h-0">
         {/* Mobile Navigation Header */}
         <div className="flex items-center justify-between px-4 py-3 bg-white border-b border-zinc-200 shrink-0 safe-area-top">
           {mobileView === 'chat' && selectedThreadId ? (
@@ -163,11 +160,11 @@ export default function ThreeColumnLayout({ selectedThreadId, onThreadSelect }: 
         </div>
 
         {/* Mobile Content Area */}
-        <div className="flex-1 relative overflow-hidden">
+        <div className="flex-1 relative overflow-hidden min-h-0">
           {/* Main Content */}
           <div className="h-full flex flex-col">
             {mobileView === 'list' ? (
-              <div className="flex-1 overflow-hidden">
+              <div className="flex-1 overflow-hidden min-h-0">
                 <PanelB
                   width={window.innerWidth}
                   selectedThreadId={selectedThreadId}
@@ -179,7 +176,7 @@ export default function ThreeColumnLayout({ selectedThreadId, onThreadSelect }: 
                 />
               </div>
             ) : (
-              <div className="flex-1 overflow-hidden">
+              <div className="flex-1 overflow-hidden min-h-0">
                 <PanelC selectedThreadId={selectedThreadId} />
               </div>
             )}
@@ -193,7 +190,7 @@ export default function ThreeColumnLayout({ selectedThreadId, onThreadSelect }: 
                   <h2 className="text-lg font-semibold">Filters & Queues</h2>
                 </div>
               </div>
-              <div className="flex-1 overflow-hidden">
+              <div className="flex-1 overflow-hidden min-h-0">
                 <PanelA
                   collapsed={false}
                   onToggle={() => {}}
@@ -214,9 +211,9 @@ export default function ThreeColumnLayout({ selectedThreadId, onThreadSelect }: 
 
   // Desktop and tablet layout
   return (
-    <div className="h-full bg-zinc-50 overflow-hidden flex-1">
+    <div className="h-full bg-zinc-50 overflow-hidden flex-1 min-h-0">
       <div 
-        className="grid h-full"
+        className="grid h-full min-h-0"
         style={{
           gridTemplateColumns: screenSize === 'tablet'
             ? `${panelACollapsed ? 64 : Math.min(240, panelAActualWidth)}px ${Math.min(280, panelBActualWidth)}px 1fr`
@@ -241,9 +238,11 @@ export default function ThreeColumnLayout({ selectedThreadId, onThreadSelect }: 
         />
 
         {/* Panel C - Chat Workspace */}
-        <PanelC
-          selectedThreadId={selectedThreadId}
-        />
+        <div className="flex-1 overflow-hidden min-h-0">
+          <PanelC
+            selectedThreadId={selectedThreadId}
+          />
+        </div>
       </div>
     </div>
   );

@@ -1,22 +1,78 @@
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import EntityChip from "@/components/common/EntityChip";
-import { Check, CheckCheck, Download, Play, FileText } from "lucide-react";
+import { Check, CheckCheck, Download, Play, FileText, Reply } from "lucide-react";
 import { format } from 'date-fns';
+import DOMPurify from 'dompurify';
 import type { Message, Customer } from "@shared/schema";
+
+// Utility function to convert HTML to plain text with better formatting
+function htmlToPlainText(html: string): string {
+  if (!html) return '';
+  
+  // First, handle block elements that should become line breaks
+  let text = html
+    .replace(/<\/?(p|div|br|li|h[1-6]|blockquote)[^>]*>/gi, '\n')  // Block elements to newlines
+    .replace(/<\/li>/gi, '\n')                                      // List items end with newlines
+    .replace(/<[^>]*>/g, ' ')                                       // Remove remaining HTML tags
+    .replace(/&nbsp;/g, ' ')                                        // Replace &nbsp; with space
+    .replace(/&amp;/g, '&')                                         // Replace &amp; with &
+    .replace(/&lt;/g, '<')                                          // Replace &lt; with <
+    .replace(/&gt;/g, '>')                                          // Replace &gt; with >
+    .replace(/&quot;/g, '"')                                        // Replace &quot; with "
+    .replace(/&#39;/g, "'")                                         // Replace &#39; with '
+    .replace(/[ \t]+/g, ' ')                                        // Replace multiple spaces with single space
+    .replace(/\n\s*\n/g, '\n')                                      // Replace multiple newlines with single
+    .replace(/^\s+|\s+$/g, '');                                     // Remove leading/trailing whitespace
+  
+  return text;
+}
+
+// Function to safely render HTML content for email messages
+function renderFormattedContent(message: Message) {
+  // For email messages with HTML content, render HTML safely
+  if (message.channel === 'email' && (message as any).htmlContent) {
+    const sanitizedHtml = DOMPurify.sanitize((message as any).htmlContent, {
+      ALLOWED_TAGS: ['p', 'br', 'strong', 'b', 'em', 'i', 'u', 'span', 'div', 'a', 'ul', 'ol', 'li', 'blockquote', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6'],
+      ALLOWED_ATTR: ['href', 'target', 'style']
+    });
+    
+    return (
+      <div 
+        className="email-content"
+        dangerouslySetInnerHTML={{ __html: sanitizedHtml }}
+        style={{
+          // Override styles to match message bubble theme
+          color: 'inherit',
+          fontSize: '0.875rem',
+          lineHeight: '1.25rem'
+        }}
+      />
+    );
+  }
+  
+  // For WhatsApp messages or emails without HTML content, use plain text
+  return message.text ? htmlToPlainText(message.text) : '';
+}
 
 interface MessageBubbleProps {
   message: Message;
   customer?: Customer;
   showAvatar?: boolean;
   showTimestamp?: boolean;
+  onReply?: (replyData: {
+    to: string;
+    subject: string;
+    gmailThreadId?: string;
+  }) => void;
 }
 
 export default function MessageBubble({ 
   message, 
   customer, 
   showAvatar = false, 
-  showTimestamp = true 
+  showTimestamp = true,
+  onReply
 }: MessageBubbleProps) {
   const isFromBusiness = message.from === 'business';
   
@@ -143,6 +199,22 @@ export default function MessageBubble({
 
   const entities = extractEntities(message.text || undefined);
 
+  const handleReply = () => {
+    if (!onReply || message.channel !== 'email') return;
+    
+    // Extract reply information from the message
+    const replyTo = (message as any).emailFrom || customer?.email || '';
+    const originalSubject = (message as any).emailSubject || '';
+    const subject = originalSubject.startsWith('Re: ') ? originalSubject : `Re: ${originalSubject}`;
+    const gmailThreadId = (message as any).gmailThreadId;
+    
+    onReply({
+      to: replyTo,
+      subject,
+      gmailThreadId
+    });
+  };
+
   return (
     <div 
       className={`flex items-start space-x-3 ${isFromBusiness ? 'justify-end' : ''}`}
@@ -158,23 +230,53 @@ export default function MessageBubble({
       
       <div className={`flex-1 ${isFromBusiness ? 'flex justify-end' : ''}`}>
         <div 
-          className={`rounded-lg p-3 max-w-xs ${
+          className={`rounded-lg p-3 ${
+            message.channel === 'email' ? 'max-w-md' : 'max-w-xs'
+          } ${
             isFromBusiness 
               ? 'bg-primary-500 text-white' 
               : 'bg-gray-100 dark:bg-neutral-700'
           }`}
         >
+          {/* Email Subject (for email messages) */}
+          {message.channel === 'email' && (message as any).emailSubject && (
+            <div className={`border-b pb-2 mb-3 ${
+              isFromBusiness 
+                ? 'border-primary-300' 
+                : 'border-gray-300 dark:border-gray-600'
+            }`}>
+              <div className={`text-xs font-medium ${
+                isFromBusiness 
+                  ? 'text-primary-100' 
+                  : 'text-gray-500 dark:text-gray-400'
+              }`}>
+                Subject
+              </div>
+              <div className={`text-sm font-semibold ${
+                isFromBusiness 
+                  ? 'text-white' 
+                  : 'text-gray-900 dark:text-white'
+              }`} data-testid={`email-subject-${message.id}`}>
+                {(message as any).emailSubject}
+              </div>
+            </div>
+          )}
+          
           {renderMediaContent()}
           {renderEmailAttachments()}
           
-          {message.text && (
-            <p className={`text-sm ${
+          {(message.text || (message as any).htmlContent) && (
+            <div className={`text-sm ${
               isFromBusiness 
                 ? 'text-white' 
                 : 'text-gray-900 dark:text-white'
             }`} data-testid={`message-text-${message.id}`}>
-              {message.text}
-            </p>
+              {typeof renderFormattedContent(message) === 'string' ? (
+                <p className="whitespace-pre-wrap">{renderFormattedContent(message)}</p>
+              ) : (
+                renderFormattedContent(message)
+              )}
+            </div>
           )}
           
           {/* Entity Chips */}
@@ -196,11 +298,27 @@ export default function MessageBubble({
           <div className={`flex items-center justify-between mt-2 ${
             isFromBusiness ? 'text-primary-100' : 'text-gray-500 dark:text-gray-400'
           }`}>
-            {showTimestamp && (
-              <div className="text-xs" data-testid={`message-time-${message.id}`}>
-                {formatTime(message.timestamp || new Date().toISOString())}
-              </div>
-            )}
+            <div className="flex items-center space-x-2">
+              {showTimestamp && (
+                <div className="text-xs" data-testid={`message-time-${message.id}`}>
+                  {formatTime(typeof message.timestamp === 'string' ? message.timestamp : new Date(message.timestamp || new Date()).toISOString())}
+                </div>
+              )}
+              
+              {/* Reply button for email messages from customers */}
+              {!isFromBusiness && message.channel === 'email' && onReply && (
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={handleReply}
+                  className="h-6 px-2 text-xs"
+                  data-testid={`button-reply-${message.id}`}
+                >
+                  <Reply className="w-3 h-3 mr-1" />
+                  Reply
+                </Button>
+              )}
+            </div>
             
             {isFromBusiness && (
               <div className="flex items-center space-x-1 ml-2">
