@@ -35,7 +35,7 @@ export default function LeftSidebar() {
 
   const removeFilter = (key: string) => {
     const newFilters = { ...filters };
-    delete newFilters[key];
+    delete (newFilters as any)[key];
     setFilters(newFilters);
   };
 
