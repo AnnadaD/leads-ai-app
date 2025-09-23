@@ -98,7 +98,7 @@ export default function ThreadItem({ thread, isSelected, onClick }: ThreadItemPr
                 <h3 className="text-sm font-medium text-gray-900 dark:text-white truncate" data-testid={`customer-name-${thread.id}`}>
                   {customer?.name || 'Unknown Customer'}
                 </h3>
-                {customer?.labels?.map((label, index) => (
+                {customer?.labels?.map((label: string, index: number) => (
                   <Badge 
                     key={index} 
                     variant={label === 'VIP' ? 'default' : 'secondary'} 
@@ -133,7 +133,7 @@ export default function ThreadItem({ thread, isSelected, onClick }: ThreadItemPr
                 ))}
                 
                 {/* AI generated tags */}
-                {aiTriage?.autoTags?.slice(0, 1).map((tag, index) => (
+                {aiTriage?.autoTags?.slice(0, 1).map((tag: string, index: number) => (
                   <Badge 
                     key={`ai-${index}`} 
                     variant="outline" 
@@ -174,7 +174,7 @@ export default function ThreadItem({ thread, isSelected, onClick }: ThreadItemPr
           {/* Right Side Info */}
           <div className="flex flex-col items-end space-y-2 flex-shrink-0">
             <div className="flex items-center space-x-2">
-              <PriorityPill priority={thread.priority} />
+              <PriorityPill priority={thread.priority || 'p2'} />
               <span className="text-xs text-gray-500 dark:text-gray-400" data-testid={`last-updated-${thread.id}`}>
                 {thread.lastUpdated ? formatDistanceToNow(new Date(thread.lastUpdated), { addSuffix: true }) : 'No date'}
               </span>
