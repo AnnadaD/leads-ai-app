@@ -10,7 +10,7 @@ export default function UnifiedInbox() {
   const [conversationWidth, setConversationWidth] = useState(500);
 
   return (
-    <div className="flex h-full overflow-hidden" data-testid="unified-inbox">
+    <div className="flex h-full" data-testid="unified-inbox">
       {/* Left Sidebar - Filters & Queues */}
       <div 
         className="bg-white dark:bg-neutral-800 border-r border-gray-200 dark:border-neutral-700 flex flex-col"

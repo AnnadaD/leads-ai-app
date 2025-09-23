@@ -30,7 +30,7 @@ export default function MainLayout({ children }: MainLayoutProps) {
   return (
     <div className="h-screen flex flex-col bg-gray-50 dark:bg-neutral-900 transition-colors duration-200">
       <TopNavigation darkMode={darkMode} onToggleDarkMode={toggleDarkMode} />
-      <div className="flex-1 overflow-hidden">
+      <div className="flex-1 min-h-0">
         {children}
       </div>
       
