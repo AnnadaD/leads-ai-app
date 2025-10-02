@@ -1,6 +1,5 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
-import { storage } from "./storage";
 import { setupAuth, isAuthenticated } from "./replitAuth";
 import { GmailClient } from "./gmail-api";
 import { GmailSyncService } from "./gmail-sync";
@@ -16,6 +15,15 @@ import {
   type WhatsappClientConfig,
 } from "@shared/schema";
 import { z } from "zod";
+import User from './models/User'; // Import the new User model
+import Customer from './models/Customer'; // Import the new Customer model
+import Thread from './models/Thread'; // Import the new Thread model
+import Message from './models/Message'; // Import the new Message model
+import QuickReply from './models/QuickReply'; // Import the new QuickReply model
+import InventoryItem from './models/InventoryItem'; // Import the new InventoryItem model
+import Campaign from './models/Campaign'; // Import the new Campaign model
+import AITriage from './models/AITriage'; // Import the new AITriage model
+import WhatsappConfig from './models/WhatsappConfig'; // Import the new WhatsappConfig model
 
 // Validation schemas for API endpoints
 const searchMessageSchema = z.object({
@@ -45,8 +53,6 @@ const summarizeThreadRequestSchema = z.object({
 });
 
 import { analyzeMessage, generateReplyForIndianSMB } from "./gemini";
-import { db } from "./db";
-import { eq, and } from "drizzle-orm";
 import { WhatsAppSender } from "./whatsapp-sender";
 import { gmailClient } from "./gmail-api";
 import multer from "multer";
@@ -54,6 +60,13 @@ import path from "path";
 import fs from "fs";
 
 export async function registerRoutes(app: Express): Promise<Server> {
+  // --- MIGRATION IN PROGRESS --- 
+  // All routes are temporarily disabled and will be re-enabled one by one.
+
+  const server = createServer(app);
+
+  /*
+
   // Auth middleware
   await setupAuth(app);
 
@@ -361,7 +374,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Customer routes
   app.get("/api/customers", isAuthenticated, async (req, res) => {
     try {
-      const customers = await storage.getCustomers();
+      const customers = await Customer.find().sort({ createdAt: -1 });
       res.json(customers);
     } catch (error) {
       console.error("Error fetching customers:", error);
@@ -371,7 +384,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get("/api/customers/:id", isAuthenticated, async (req, res) => {
     try {
-      const customer = await storage.getCustomer(req.params.id);
+      const customer = await Customer.findById(req.params.id);
       if (!customer) {
         return res.status(404).json({ message: "Customer not found" });
       }
@@ -385,8 +398,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/customers", isAuthenticated, async (req, res) => {
     try {
       const customerData = insertCustomerSchema.parse(req.body);
-      const customer = await storage.createCustomer(customerData);
-      res.status(201).json(customer);
+      const newCustomer = new Customer(customerData);
+      await newCustomer.save();
+      res.status(201).json(newCustomer);
     } catch (error) {
       console.error("Error creating customer:", error);
       res.status(400).json({ message: "Invalid customer data" });
@@ -396,25 +410,33 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Thread routes
   app.get("/api/threads", isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub; // CRITICAL: Extract user ID
-      const filters = {
-        status: req.query.status as string,
-        priority: req.query.priority as string,
-        channel: req.query.channel as string,
-        assignedTo: req.query.assignedTo as string,
-        language: req.query.language as string,
-        search: req.query.search as string,
-        sortBy: req.query.sortBy as string, // New: 'priority_score', 'updated', 'created'
-        sortOrder: req.query.sortOrder as string, // New: 'asc', 'desc'
-        limit: req.query.limit
-          ? parseInt(req.query.limit as string)
-          : undefined,
-        offset: req.query.offset
-          ? parseInt(req.query.offset as string)
-          : undefined,
-      };
+      const userId = req.user.claims.sub;
+      const { status, priority, channel, assignedTo, search, sortBy, sortOrder, limit = 50, offset = 0 } = req.query;
 
-      const threads = await storage.getThreads(userId, filters);
+      const query: any = { userId };
+
+      if (status) query.status = status;
+      if (priority) query.priority = priority;
+      if (channel) query.channel = channel;
+      if (assignedTo) query.assignedTo = assignedTo;
+      if (search) {
+        // This is a simple text search. For more advanced search, you'd use a text index in MongoDB.
+        query.subject = { $regex: search, $options: 'i' };
+      }
+
+      const sort: any = {};
+      if (sortBy) {
+        sort[sortBy as string] = sortOrder === 'asc' ? 1 : -1;
+      } else {
+        sort.lastUpdated = -1; // Default sort
+      }
+
+      const threads = await Thread.find(query)
+        .sort(sort)
+        .skip(parseInt(offset as string))
+        .limit(parseInt(limit as string))
+        .populate('customerId'); // Populate customer details
+
       res.json(threads);
     } catch (error) {
       console.error("Error fetching threads:", error);
@@ -424,8 +446,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get("/api/threads/:id", isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub; // CRITICAL: Extract user ID
-      const thread = await storage.getThread(userId, req.params.id);
+      const userId = req.user.claims.sub;
+      const thread = await Thread.findOne({ _id: req.params.id, userId }).populate('customerId');
       if (!thread) {
         return res.status(404).json({ message: "Thread not found" });
       }
@@ -438,10 +460,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post("/api/threads", isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub; // CRITICAL: Extract user ID
-      const threadData = insertThreadSchema.parse(req.body);
-      const thread = await storage.createThread(userId, threadData);
-      res.status(201).json(thread);
+      const userId = req.user.claims.sub;
+      const threadData = insertThreadSchema.parse({ ...req.body, userId });
+      const newThread = new Thread(threadData);
+      await newThread.save();
+      res.status(201).json(newThread);
     } catch (error) {
       console.error("Error creating thread:", error);
       res.status(400).json({ message: "Invalid thread data" });
@@ -450,13 +473,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.patch("/api/threads/:id", isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub; // CRITICAL: Extract user ID
-      const thread = await storage.updateThread(
-        userId,
-        req.params.id,
-        req.body,
+      const userId = req.user.claims.sub;
+      const updatedThread = await Thread.findOneAndUpdate(
+        { _id: req.params.id, userId },
+        { $set: req.body },
+        { new: true } // Return the updated document
       );
-      res.json(thread);
+
+      if (!updatedThread) {
+        return res.status(404).json({ message: "Thread not found" });
+      }
+
+      res.json(updatedThread);
     } catch (error) {
       console.error("Error updating thread:", error);
       res.status(500).json({ message: "Failed to update thread" });
@@ -469,11 +497,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
     isAuthenticated,
     async (req: any, res) => {
       try {
-        const userId = req.user.claims.sub; // CRITICAL: Extract user ID
-        const messages = await storage.getMessagesByThread(
-          userId,
-          req.params.threadId,
-        );
+        const userId = req.user.claims.sub;
+        // First, ensure the user has access to this thread
+        const thread = await Thread.findOne({ _id: req.params.threadId, userId });
+        if (!thread) {
+          return res.status(404).json({ message: "Thread not found" });
+        }
+
+        const messages = await Message.find({ threadId: req.params.threadId }).sort({ createdAt: 1 });
         res.json(messages);
       } catch (error) {
         console.error("Error fetching messages:", error);
@@ -484,54 +515,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post("/api/messages", isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub; // CRITICAL: Extract user ID
-      const messageData = insertMessageSchema.parse(req.body);
-      console.log("\n=== MESSAGE CREATION DEBUG ===");
-      console.log("User ID:", userId);
-      console.log("Message data:", JSON.stringify(messageData, null, 2));
-      console.log("From:", messageData.from);
-      console.log("Channel:", messageData.channel);
-      console.log("Customer ID:", messageData.customerId);
+      const userId = req.user.claims.sub;
+      const messageData = insertMessageSchema.parse({ ...req.body, userId });
 
-      const message = await storage.createMessage(userId, {
-        ...messageData,
-        userId // Add userId for type safety
-      });
-
-      // If this is a business message to a WhatsApp thread, send it via WhatsApp API
-      if (
-        messageData.from === "business" &&
-        messageData.channel === "whatsapp" &&
-        messageData.customerId
-      ) {
-        console.log(
-          "✅ CONDITIONS MET - Sending business reply via WhatsApp API...",
-        );
-        try {
-          const whatsappResult = await WhatsAppSender.sendMessageToCustomer(
-            messageData.customerId,
-            messageData.text || "",
-            userId,
-          );
-
-          if (whatsappResult) {
-            console.log("✅ WhatsApp message sent successfully to customer");
-          } else {
-            console.log(
-              "❌ Failed to send WhatsApp message, but message saved to CRM",
-            );
-          }
-        } catch (whatsappError) {
-          console.error("❌ WhatsApp sending error:", whatsappError);
-        }
-      } else {
-        console.log("❌ CONDITIONS NOT MET for WhatsApp sending:");
-        console.log("  - Is business?", messageData.from === "business");
-        console.log("  - Is WhatsApp?", messageData.channel === "whatsapp");
-        console.log("  - Has customer?", !!messageData.customerId);
+      // Ensure the user has access to the thread they are posting to
+      const thread = await Thread.findOne({ _id: messageData.threadId, userId });
+      if (!thread) {
+        return res.status(404).json({ message: "Thread not found" });
       }
 
-      res.status(201).json(message);
+      const newMessage = new Message(messageData);
+      await newMessage.save();
+
+      // Also update the lastUpdated field on the parent thread
+      thread.lastUpdated = new Date();
+      await thread.save();
+
+      // The WhatsApp sending logic can be re-integrated here later if needed
+
+      res.status(201).json(newMessage);
     } catch (error) {
       console.error("Error creating message:", error);
       res.status(400).json({ message: "Invalid message data" });
@@ -541,10 +543,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Message search route
   app.get("/api/messages/search", isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub; // CRITICAL: Extract user ID
+      const userId = req.user.claims.sub;
       const { q: query, limit } = searchMessageSchema.parse(req.query);
 
-      const results = await storage.searchMessages(userId, query.trim(), limit);
+      const results = await Message.find({
+        userId,
+        text: { $regex: query.trim(), $options: 'i' }
+      })
+      .limit(limit)
+      .sort({ createdAt: -1 });
+
       res.json(results);
     } catch (error) {
       if (error instanceof z.ZodError) {
@@ -564,11 +572,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
     isAuthenticated,
     async (req: any, res) => {
       try {
-        const userId = req.user.claims.sub; // CRITICAL: Extract user ID
-        const triage = await storage.getAITriageByThread(
-          userId,
-          req.params.threadId,
-        );
+        const userId = req.user.claims.sub;
+        // First, ensure the user has access to this thread
+        const thread = await Thread.findOne({ _id: req.params.threadId, userId });
+        if (!thread) {
+          return res.status(404).json({ message: "Thread not found" });
+        }
+
+        const triage = await AITriage.findOne({ threadId: req.params.threadId });
         res.json(triage);
       } catch (error) {
         console.error("Error fetching AI triage:", error);
@@ -578,10 +589,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
   );
 
   // Quick Reply routes
-  app.get("/api/quick-replies", isAuthenticated, async (req, res) => {
+  app.get("/api/quick-replies", isAuthenticated, async (req: any, res) => {
     try {
-      const language = req.query.language as string;
-      const replies = await storage.getQuickReplies(language);
+      const userId = req.user.claims.sub;
+      const { language } = req.query;
+      const query: any = { createdBy: userId };
+
+      if (language) {
+        query.language = language;
+      }
+
+      const replies = await QuickReply.find(query);
       res.json(replies);
     } catch (error) {
       console.error("Error fetching quick replies:", error);
@@ -589,11 +607,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/quick-replies", isAuthenticated, async (req, res) => {
+  app.post("/api/quick-replies", isAuthenticated, async (req: any, res) => {
     try {
-      const replyData = insertQuickReplySchema.parse(req.body);
-      const reply = await storage.createQuickReply(replyData);
-      res.status(201).json(reply);
+      const userId = req.user.claims.sub;
+      const replyData = insertQuickReplySchema.parse({ ...req.body, createdBy: userId });
+      const newReply = new QuickReply(replyData);
+      await newReply.save();
+      res.status(201).json(newReply);
     } catch (error) {
       console.error("Error creating quick reply:", error);
       res.status(400).json({ message: "Invalid quick reply data" });
@@ -603,7 +623,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Inventory routes
   app.get("/api/inventory", isAuthenticated, async (req, res) => {
     try {
-      const items = await storage.getInventoryItems();
+      const items = await InventoryItem.find().sort({ createdAt: -1 });
       res.json(items);
     } catch (error) {
       console.error("Error fetching inventory:", error);
@@ -614,8 +634,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/inventory", isAuthenticated, async (req, res) => {
     try {
       const itemData = insertInventoryItemSchema.parse(req.body);
-      const item = await storage.createInventoryItem(itemData);
-      res.status(201).json(item);
+      const newItem = new InventoryItem(itemData);
+      await newItem.save();
+      res.status(201).json(newItem);
     } catch (error) {
       console.error("Error creating inventory item:", error);
       res.status(400).json({ message: "Invalid inventory item data" });
@@ -646,9 +667,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // });
 
   // Campaign routes
-  app.get("/api/campaigns", isAuthenticated, async (req, res) => {
+  app.get("/api/campaigns", isAuthenticated, async (req: any, res) => {
     try {
-      const campaigns = await storage.getCampaigns();
+      const userId = req.user.claims.sub;
+      const campaigns = await Campaign.find({ createdBy: userId }).sort({ createdAt: -1 });
       res.json(campaigns);
     } catch (error) {
       console.error("Error fetching campaigns:", error);
@@ -656,11 +678,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/campaigns", isAuthenticated, async (req, res) => {
+  app.post("/api/campaigns", isAuthenticated, async (req: any, res) => {
     try {
-      const campaignData = insertCampaignSchema.parse(req.body);
-      const campaign = await storage.createCampaign(campaignData);
-      res.status(201).json(campaign);
+      const userId = req.user.claims.sub;
+      const campaignData = insertCampaignSchema.parse({ ...req.body, createdBy: userId });
+      const newCampaign = new Campaign(campaignData);
+      await newCampaign.save();
+      res.status(201).json(newCampaign);
     } catch (error) {
       console.error("Error creating campaign:", error);
       res.status(400).json({ message: "Invalid campaign data" });
@@ -1007,10 +1031,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get("/api/whatsapp/config", isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
-      const config = await storage.getWhatsAppConfig(userId);
+      const config = await WhatsappConfig.findOne({ userId });
 
       if (!config) {
-        // Return default disconnected state when no config exists
         const safeResponse: WhatsappClientConfig = {
           id: "",
           isConnected: false,
@@ -1019,51 +1042,76 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.json(safeResponse);
       }
 
-      // Filter sensitive fields - only return safe client data
       const safeResponse: WhatsappClientConfig = {
-        id: config.id,
-        isConnected: Boolean(
-          config.accessToken && config.phoneNumberId && config.isActive,
-        ),
+        id: config._id.toString(),
+        isConnected: Boolean(config.accessToken && config.phoneNumberId && config.isActive),
         displayPhoneNumber: config.displayPhoneNumber || undefined,
-        isActive: Boolean(config.isActive),
+        isActive: config.isActive,
       };
 
       res.json(safeResponse);
     } catch (error) {
       console.error("Error fetching WhatsApp config:", error);
-      res
-        .status(500)
-        .json({ message: "Failed to fetch WhatsApp configuration" });
+      res.status(500).json({ message: "Failed to fetch WhatsApp configuration" });
     }
   });
 
   app.post("/api/whatsapp/config", isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
-      const configData = insertWhatsappConfigSchema.parse({
-        ...req.body,
-        userId,
-      });
-      const config = await storage.createWhatsAppConfig(configData);
+      const configData = insertWhatsappConfigSchema.parse({ ...req.body, userId });
 
-      // SECURITY: Never return sensitive credentials in response
-      // Return safe client config only (same filtering as GET endpoint)
+      // Use findOneAndUpdate with upsert to create or update the config
+      const config = await WhatsappConfig.findOneAndUpdate(
+        { userId },
+        { $set: configData },
+        { new: true, upsert: true }
+      );
+
       const safeResponse: WhatsappClientConfig = {
-        id: config.id,
-        isConnected: Boolean(
-          config.accessToken && config.phoneNumberId && config.isActive,
-        ),
+        id: config._id.toString(),
+        isConnected: Boolean(config.accessToken && config.phoneNumberId && config.isActive),
         displayPhoneNumber: config.displayPhoneNumber || undefined,
-        isActive: Boolean(config.isActive),
+        isActive: config.isActive,
       };
 
       res.status(201).json(safeResponse);
     } catch (error) {
-      console.error("Error creating WhatsApp config:", error);
+      console.error("Error creating/updating WhatsApp config:", error);
       res.status(400).json({ message: "Invalid WhatsApp configuration data" });
     }
   });
+
+  // Auth middleware
+  await setupAuth(app);
+
+  // Auth routes
+  app.get("/api/auth/user", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      // Find user in MongoDB by their Replit ID
+      let user = await User.findById(userId);
+
+      // If user doesn't exist, create them
+      if (!user) {
+        user = new User({
+          _id: userId,
+          email: req.user.claims.email,
+          firstName: req.user.claims.name?.split(' ')[0] || '',
+          lastName: req.user.claims.name?.split(' ')[1] || '',
+          profileImageUrl: req.user.claims.picture,
+        });
+        await user.save();
+      }
+
+      res.json(user);
+    } catch (error) {
+      console.error("Error fetching user:", error);
+      res.status(500).json({ message: "Failed to fetch user" });
+    }
+  });
+
+  */
 
   const httpServer = createServer(app);
   return httpServer;

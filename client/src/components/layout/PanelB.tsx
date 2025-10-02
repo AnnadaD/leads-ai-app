@@ -302,7 +302,7 @@ export default function PanelB({ width, selectedThreadId, onThreadSelect, active
   });
 
   return (
-    <div className="bg-white border-r border-zinc-200 flex flex-col" style={{ width: `${width}px` }}>
+    <div className="bg-white border-r border-zinc-200 flex flex-col h-full min-h-0 max-h-full overflow-hidden" style={{ width: `${width}px` }}>
       {/* Header */}
       <div className="p-4 border-b border-zinc-100">
         <div className="flex items-center justify-between mb-3">

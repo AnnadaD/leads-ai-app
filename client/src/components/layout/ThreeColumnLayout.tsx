@@ -211,9 +211,9 @@ export default function ThreeColumnLayout({ selectedThreadId, onThreadSelect }: 
 
   // Desktop and tablet layout
   return (
-    <div className="h-full bg-zinc-50 overflow-hidden flex-1 min-h-0">
+    <div className="h-full bg-zinc-50 overflow-hidden flex-1 min-h-0 max-h-screen">
       <div 
-        className="grid h-full min-h-0"
+        className="grid h-full min-h-0 max-h-full"
         style={{
           gridTemplateColumns: screenSize === 'tablet'
             ? `${panelACollapsed ? 64 : Math.min(240, panelAActualWidth)}px ${Math.min(280, panelBActualWidth)}px 1fr`

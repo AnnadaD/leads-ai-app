@@ -332,7 +332,7 @@ export default function PanelC({ selectedThreadId }: PanelCProps) {
   }
 
   return (
-    <div className="chat-wrapper bg-zinc-50 h-full min-h-0 mobile-chat-container flex flex-col">
+    <div className="chat-wrapper bg-zinc-50 h-full min-h-0 mobile-chat-container flex flex-col overflow-hidden">
       {/* Chat Header - Fixed (Hidden on mobile to prevent double headers) */}
       <div className="chat-header bg-white border-b border-zinc-200 px-4 py-3 flex-shrink-0 safe-area-top hidden md:block">
         <div className="flex items-center justify-between">
@@ -382,14 +382,14 @@ export default function PanelC({ selectedThreadId }: PanelCProps) {
         </div>
       </div>
 
-      {/* Messages Area - Scrollable */}
-      <div className="chat-messages mobile-chat-messages mobile-scroll flex-1 min-h-0 overflow-y-auto px-4 py-4">
+      {/* Messages Area - Scrollable with proper height constraints */}
+      <div className="chat-messages mobile-chat-messages mobile-scroll flex-1 min-h-0 max-h-full overflow-y-auto px-4 py-4 scroll-smooth">
         {messagesLoading ? (
-          <div className="flex items-center justify-center h-64">
+          <div className="flex items-center justify-center h-full min-h-[200px]">
             <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
           </div>
         ) : messages && messages.length > 0 ? (
-          <div className="space-y-3 max-w-4xl mx-auto">
+          <div className="space-y-3 max-w-4xl mx-auto pb-4">
             {messages.map((message) => (
               <div
                 key={message.id}
@@ -400,13 +400,13 @@ export default function PanelC({ selectedThreadId }: PanelCProps) {
               >
                 <div
                   className={cn(
-                    "max-w-[65%] rounded-2xl px-4 py-2.5 shadow-sm",
+                    "max-w-[70%] sm:max-w-[65%] rounded-2xl px-4 py-2.5 shadow-sm break-words transition-colors duration-200",
                     message.from === "business"
-                      ? "bg-blue-600 text-white rounded-br-md"
-                      : "bg-white border border-zinc-200 text-zinc-900 rounded-bl-md",
+                      ? "bg-blue-600 text-white rounded-br-md message-bubble-business"
+                      : "bg-white border border-zinc-200 text-zinc-900 rounded-bl-md message-bubble-customer",
                   )}
                 >
-                  <p className="text-sm leading-relaxed whitespace-pre-wrap">
+                  <p className="text-sm leading-relaxed whitespace-pre-wrap word-wrap break-words">
                     {message.text}
                   </p>
                   <div
@@ -426,62 +426,67 @@ export default function PanelC({ selectedThreadId }: PanelCProps) {
             ))}
           </div>
         ) : (
-          <div className="flex items-center justify-center h-64 text-zinc-500">
-            No messages yet
+          <div className="flex items-center justify-center h-full min-h-[200px] text-zinc-500">
+            <div className="text-center">
+              <MessageSquare className="h-12 w-12 mx-auto mb-3 text-zinc-300" />
+              <p className="text-sm">No messages yet</p>
+            </div>
           </div>
         )}
       </div>
 
-      {/* Fixed Footer Area - Contains AI Suggestions, Summary, and Input */}
-      <div className="flex flex-col flex-shrink-0">
+      {/* Fixed Footer Area - Contains AI Suggestions and Input */}
+      <div className="flex flex-col flex-shrink-0 bg-white border-t border-zinc-200">
         {/* AI Suggestions Pills */}
         {aiSuggestions && aiSuggestions.length > 0 && (
-          <div className="px-4 py-2 bg-white border-t border-zinc-100">
+          <div className="px-4 py-2 border-b border-zinc-100">
             <div className="max-w-4xl mx-auto">
               <div className="flex items-center gap-2 flex-wrap">
-                <span className="text-xs text-zinc-500 font-medium flex items-center gap-1">
+                <span className="text-xs text-zinc-500 font-medium flex items-center gap-1 flex-shrink-0">
                   <Sparkles className="h-3 w-3" />
                   Suggested:
                 </span>
-                {aiSuggestions.slice(0, 3).map((suggestion, index) => {
-                  const getVariant = () => {
-                    if (suggestion.type === "quick") return "default";
-                    if (suggestion.type === "empathetic") return "secondary";
-                    return "outline";
-                  };
+                <div className="flex gap-2 flex-wrap">
+                  {aiSuggestions.slice(0, 3).map((suggestion, index) => {
+                    const getVariant = () => {
+                      if (suggestion.type === "quick") return "default";
+                      if (suggestion.type === "empathetic") return "secondary";
+                      return "outline";
+                    };
 
-                  return (
-                    <Button
-                      key={index}
-                      variant={getVariant()}
-                      size="sm"
-                      className="h-8 rounded-full text-xs"
-                      onClick={() => handleAiSuggestionClick(suggestion)}
-                      disabled={
-                        sendMessageMutation.isPending || aiSuggestionsLoading
-                      }
-                    >
-                      {suggestion.text.slice(0, 40)}
-                      {suggestion.text.length > 40 && "..."}
-                    </Button>
-                  );
-                })}
+                    return (
+                      <Button
+                        key={index}
+                        variant={getVariant()}
+                        size="sm"
+                        className="h-7 rounded-full text-xs px-3 whitespace-nowrap"
+                        onClick={() => handleAiSuggestionClick(suggestion)}
+                        disabled={
+                          sendMessageMutation.isPending || aiSuggestionsLoading
+                        }
+                      >
+                        {suggestion.text.slice(0, 35)}
+                        {suggestion.text.length > 35 && "..."}
+                      </Button>
+                    );
+                  })}
+                </div>
               </div>
             </div>
           </div>
         )}
 
         {/* Composer - Fixed Input Bar */}
-        <div className="chat-input mobile-chat-input border-t border-zinc-200 bg-white">
+        <div className="chat-input mobile-chat-input p-4">
           <div className="max-w-4xl mx-auto">
-            <div className="flex gap-3">
+            <div className="flex gap-3 items-end">
               <div className="flex-1">
                 <Textarea
                   value={replyText}
                   onChange={(e) => setReplyText(e.target.value)}
                   onKeyDown={handleKeyDown}
                   placeholder="Type your message... (supports Hindi, English, Hinglish)"
-                  className="min-h-[60px] max-h-[100px] resize-none border-zinc-200 focus:border-blue-600 focus:ring-blue-600"
+                  className="min-h-[56px] max-h-[120px] resize-none border-zinc-300 focus:border-blue-500 focus:ring-blue-500 rounded-lg"
                   disabled={sendMessageMutation.isPending}
                   data-testid="textarea-message-composer"
                 />
@@ -490,13 +495,13 @@ export default function PanelC({ selectedThreadId }: PanelCProps) {
                     <Button
                       variant="ghost"
                       size="sm"
-                      className="h-8 text-xs text-zinc-500"
+                      className="h-7 text-xs text-zinc-500 px-2"
                     >
                       <FileText className="h-3 w-3 mr-1" />
                       Templates
                     </Button>
                   </div>
-                  <div className="text-xs text-zinc-400">
+                  <div className="text-xs text-zinc-400 hidden sm:block">
                     Cmd+Enter to send, Shift+Enter for new line
                   </div>
                 </div>
@@ -504,7 +509,7 @@ export default function PanelC({ selectedThreadId }: PanelCProps) {
               <Button
                 onClick={handleSendReply}
                 disabled={!replyText.trim() || sendMessageMutation.isPending}
-                className="h-[60px] px-4"
+                className="h-[56px] px-4 rounded-lg"
                 data-testid="button-send-message"
               >
                 <Send className="h-4 w-4 mr-2" />

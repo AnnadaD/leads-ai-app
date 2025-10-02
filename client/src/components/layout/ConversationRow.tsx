@@ -66,25 +66,25 @@ export default function ConversationRow({ thread, isSelected = false, onClick, o
   const getTagColorClasses = (color?: string) => {
     switch (color) {
       case 'blue':
-        return 'bg-blue-100 text-blue-700';
+        return 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300';
       case 'green':
-        return 'bg-emerald-100 text-emerald-700';
+        return 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300';
       case 'amber':
-        return 'bg-amber-100 text-amber-700';
+        return 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300';
       case 'red':
-        return 'bg-red-100 text-red-700';
+        return 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300';
       case 'violet':
-        return 'bg-violet-100 text-violet-700';
+        return 'bg-violet-100 text-violet-700 dark:bg-violet-900/30 dark:text-violet-300';
       default:
-        return 'bg-zinc-100 text-zinc-700';
+        return 'bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300';
     }
   };
 
   return (
     <div
       className={cn(
-        "flex items-start gap-3 px-3 py-3 rounded-xl hover:bg-zinc-50 cursor-pointer transition-colors",
-        isSelected && "bg-blue-50 border border-blue-200"
+        "flex items-start gap-3 px-3 py-3 rounded-xl hover:bg-zinc-50 dark:hover:bg-zinc-800/50 cursor-pointer transition-colors conversation-item",
+        isSelected && "bg-blue-50 border border-blue-200 dark:bg-blue-900/20 dark:border-blue-700 selected"
       )}
       onClick={onClick}
       data-testid={`conversation-row-${thread.id}`}
@@ -98,16 +98,16 @@ export default function ConversationRow({ thread, isSelected = false, onClick, o
       <div className="flex-1 min-w-0">
         {/* Name and Time */}
         <div className="flex items-center justify-between mb-1">
-          <h3 className="text-sm font-semibold text-zinc-900 truncate pr-2">
+          <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100 truncate pr-2">
             {customerName}
           </h3>
-          <time className="text-xs text-zinc-500 flex-shrink-0">
+          <time className="text-xs text-zinc-500 dark:text-zinc-400 flex-shrink-0">
             {timeAgo.replace(' ago', '')}
           </time>
         </div>
 
         {/* Message Snippet */}
-        <p className="text-xs text-zinc-500 line-clamp-1 mb-2">
+        <p className="text-xs text-zinc-500 dark:text-zinc-400 line-clamp-1 mb-2">
           {snippet}
         </p>
 
@@ -132,7 +132,7 @@ export default function ConversationRow({ thread, isSelected = false, onClick, o
           {overflowCount > 0 && (
             <Badge
               variant="secondary"
-              className="rounded-full px-2 py-0.5 text-[10px] font-medium bg-zinc-100 text-zinc-600 border-0"
+              className="rounded-full px-2 py-0.5 text-[10px] font-medium bg-zinc-100 text-zinc-600 dark:bg-zinc-800 dark:text-zinc-300 border-0"
             >
               +{overflowCount}
             </Badge>
@@ -145,7 +145,7 @@ export default function ConversationRow({ thread, isSelected = false, onClick, o
         <div className="flex-shrink-0 mt-1">
           <Badge 
             variant="secondary" 
-            className="h-5 w-5 p-0 text-[10px] flex items-center justify-center rounded-full bg-blue-50 text-blue-700 border-0"
+            className="h-5 w-5 p-0 text-[10px] flex items-center justify-center rounded-full bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300 border-0"
           >
             {thread.unreadCount}
           </Badge>

@@ -1,5 +1,10 @@
+# dependencies
 node_modules
-dist
+.replit
+.config
+
+# environment variables
+.env
 .DS_Store
 server/public
 vite.config.ts.*

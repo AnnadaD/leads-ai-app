@@ -1,5 +1,5 @@
-import { Badge } from "@/components/ui/badge";
-import { MessageCircle, Mail } from "lucide-react";
+import { WhatsAppIcon, GmailIcon, InstagramIcon } from '@/components/icons/BrandIcons';
+import { MessageCircle } from 'lucide-react'; // Keep for default case
 
 interface ChannelIconProps {
   channel: string;
@@ -20,57 +20,55 @@ export default function ChannelIcon({
       case 'whatsapp':
         return {
           label: 'WhatsApp',
-          bgColor: 'bg-green-600',
-          icon: MessageCircle,
-          textColor: 'text-white'
+          IconComponent: WhatsAppIcon,
+          iconColor: 'text-white',
+          bgColor: 'bg-[#25D366]'
         };
-      case 'email':
+      case 'email': // Gmail
         return {
           label: 'Email',
-          bgColor: 'bg-blue-600',
-          icon: Mail,
-          textColor: 'text-white'
+          IconComponent: GmailIcon,
+          iconColor: 'text-white',
+          bgColor: 'bg-transparent' // Gmail icon has its own color
+        };
+      case 'instagram':
+        return {
+          label: 'Instagram',
+          IconComponent: InstagramIcon,
+          iconColor: 'text-white',
+          // Instagram gradient background
+          bgColor: 'bg-gradient-to-r from-purple-500 via-pink-500 to-red-500'
         };
       default:
         return {
           label: 'Unknown',
-          bgColor: 'bg-gray-500',
-          icon: MessageCircle,
-          textColor: 'text-white'
+          IconComponent: MessageCircle,
+          iconColor: 'text-white',
         };
     }
   };
 
   const config = getChannelConfig();
-  
+  const { IconComponent, ...restConfig } = config;
+
   const sizeClasses = {
-    sm: 'w-6 h-6 text-xs',
-    md: 'w-8 h-8 text-sm',
-    lg: 'w-10 h-10 text-base'
+    sm: 'w-6 h-6',
+    md: 'w-8 h-8',
+    lg: 'w-10 h-10'
   }[size];
 
-  const IconComponent = config.icon;
-  
-  const iconElement = (
-    <div 
-      className={`${config.bgColor} ${sizeClasses} ${config.textColor} rounded-lg flex items-center justify-center flex-shrink-0 ${className}`}
-      title={config.label}
-      {...props}
-    >
-      <IconComponent className="w-4 h-4" />
+  const iconSizeClasses = {
+    sm: 'w-4 h-4',
+    md: 'w-5 h-5',
+    lg: 'w-6 h-6'
+  }[size];
+
+  return (
+    <div className={`flex items-center gap-2 ${className}`} {...props}>
+      <div className={`flex items-center justify-center rounded-full ${restConfig.bgColor} ${sizeClasses}`}>
+        <IconComponent className={`${restConfig.iconColor} ${iconSizeClasses}`} />
+      </div>
+      {showLabel && <span className="text-sm font-medium">{restConfig.label}</span>}
     </div>
   );
-
-  if (showLabel) {
-    return (
-      <div className="flex items-center space-x-2">
-        {iconElement}
-        <Badge variant="outline" className="text-xs">
-          {config.label}
-        </Badge>
-      </div>
-    );
-  }
-
-  return iconElement;
 }
